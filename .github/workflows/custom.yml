@@ -1,0 +1,67 @@
+name: PocketRisu custom build
+on:
+  push:
+    branches: [main]
+    paths: ['custom/features.patch', '.github/workflows/custom.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '21 2 * * *'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    if: github.repository == 'plasticimg/PocketRisu'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh api repos/PocketRisu/PocketRisu/releases/latest --jq .tag_name)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=PocketRisu-custom-$tag" --jq '[.artifacts[] | select(.expired == false)] | length')
+            if (( count > 0 )); then exit 0; fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+  build:
+    needs: check
+    if: needs.check.outputs.tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: PocketRisu/PocketRisu
+          ref: refs/tags/${{ needs.check.outputs.tag }}
+          path: official
+          persist-credentials: false
+      - working-directory: official
+        run: |
+          git apply --check ../custom/features.patch
+          git apply ../custom/features.patch
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: official/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - working-directory: official
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec vitest run src/ts/translator/translatorLlmCache.test.ts src/ts/process/generationState.test.ts
+          pnpm exec vite build
+          mkdir ../package
+          cp -r dist ../package/
+          cp ../custom/features.patch ../package/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketRisu-custom-${{ needs.check.outputs.tag }}
+          path: package/
+          if-no-files-found: error

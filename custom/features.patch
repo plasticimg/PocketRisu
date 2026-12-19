@@ -1,0 +1,258 @@
+diff --git a/src/lang/en.ts b/src/lang/en.ts
+index a27ac6a..e9dc739 100644
+--- a/src/lang/en.ts
++++ b/src/lang/en.ts
+@@ -1330,6 +1330,7 @@ export const languageEnglish = {
+     clearTranslationCacheSuccess: "Translation cache cleared successfully.",
+     clearTranslationCacheConfirm: "This will delete all translation cache entries. This cannot be undone. Continue?",
+     loading: "Loading",
++    autoTranslateNewOnly: "Auto-translate only new replies received after enabling",
+     autoTranslateCachedOnly: "Auto-translate Cached Messages Only",
+     notification: "Notification",
+     permissionDenied: "Permission Denied by Your Browser or OS",
+diff --git a/src/lang/help.ko.ts b/src/lang/help.ko.ts
+index 55da0b5..1cc305c 100644
+--- a/src/lang/help.ko.ts
++++ b/src/lang/help.ko.ts
+@@ -121,7 +121,7 @@ export const helpKo = {
+         "summarizationPrompt": "요약에 사용되는 프롬프트입니다. 비어있으면 기본 프롬프트를 사용합니다. 채팅 데이터에 대해 {{slot}}을 사용하여 ChatML 형식을 사용할 수도 있습니다. 요약 결과가 빈 줄(\\n\\n)을 기준으로 청크 단위로 분리되어 유사도 검색에 사용됩니다.",
+         "translatorPrompt": "번역에 사용되는 프롬프트입니다. 비어있으면 기본 프롬프트를 사용합니다. 목적 언어에 대해 {{slot}}, 콘텐츠에 대해 {{slot::content}}, 번역자 노트에 대해 {{slot::tnote}}를 사용하여 ChatML 형식을 사용할 수도 있습니다.",
+         "translateBeforeHTMLFormatting": "활성화하면 정규식 스크립트와 HTML 포맷팅 전에 텍스트를 번역합니다. 토큰이 줄어들 수 있지만 포맷이 깨질 수 있습니다.",
+-        "autoTranslateCachedOnly": "자동 번역 옵션이 켜진 상태에서 활성화하면, 사용자가 이전에 번역한 메시지만 자동으로 번역됩니다.",
++        "autoTranslateCachedOnly": "자동 번역 옵션이 켜진 상태에서 활성화하면, 저장된 번역문을 우선 표시합니다. 새 답변만 자동 번역하는 옵션도 함께 켜면 새 답변은 저장된 번역이 없어도 번역합니다.",
+         "presetChain": "비어있지 않으면 사용자가 메시지를 보낼 때마다 이 입력의 프리셋 목록에서 무작위로 프리셋이 변경 및 적용됩니다. 프리셋 목록은 쉼표로 구분해야 합니다. 예: `preset1,preset2`.",
+         "legacyMediaFindings": "활성화하면 추가 검색 알고리즘을 사용하지 않고 기존 방식으로 미디어 에셋을 찾습니다.",
+         "comfyWorkflow": "ComfyUI의 API 워크플로를 입력하세요. ComfyUI에서 'Workflow > Export (API)' 버튼을 눌러 API 워크플로를 가져올 수 있습니다. 워크플로 텍스트에 {{risu_prompt}}를 넣어야 하며, {{risu_prompt}}는 Risu에서 제공하는 프롬프트로 대체됩니다.",
+diff --git a/src/lang/ko.ts b/src/lang/ko.ts
+index 3e56d11..1f83623 100644
+--- a/src/lang/ko.ts
++++ b/src/lang/ko.ts
+@@ -1445,7 +1445,8 @@ export const languageKorean = {
+   clearTranslationCacheConfirm:
+     "모든 번역 캐시 항목이 삭제됩니다. 되돌릴 수 없습니다. 계속하시겠습니까?",
+   loading: "로딩중",
+-  autoTranslateCachedOnly: "캐시된 메시지만 자동 번역",
++  autoTranslateNewOnly: "켜고 나서 받은 새 답변만 자동 번역",
++    autoTranslateCachedOnly: "캐시된 메시지만 자동 번역",
+   notification: "알림",
+   permissionDenied: "브라우저 또는 OS에 의해 권한이 거부되었습니다",
+   customFlags: "커스텀 플래그",
+diff --git a/src/lib/ChatScreens/ChatBody.svelte b/src/lib/ChatScreens/ChatBody.svelte
+index 7cd02c4..57173c5 100644
+--- a/src/lib/ChatScreens/ChatBody.svelte
++++ b/src/lib/ChatScreens/ChatBody.svelte
+@@ -7,7 +7,7 @@
+     import { addMetadataToElement, getDistance, ParseMarkdown, postTranslationParse, resolveInlayPlaceholders, trimMarkdown, type CbsConditions, type simpleCharacterArgument } from "../../ts/parser/parser.svelte"
+     import { getLLMCache, translateHTML } from "../../ts/translator/translator"
+     import { getModuleAssets, getModules } from "src/ts/process/modules";
+-    import { getCurrentCharacter } from "src/ts/storage/database.svelte";
++    import { getCurrentCharacter, getCurrentChat } from "src/ts/storage/database.svelte";
+     import { getFileSrc, resolvePrioritizedAssetManifestNames } from "src/ts/globalApi.svelte";
+     import { get } from "svelte/store";
+     import { doingChat } from "src/ts/process/generationState";
+@@ -232,6 +232,13 @@
+         let lastParsedQueue = ''
+         let mode = 'notrim' as const
+         try {
++            const chat = getCurrentChat()
++            const message = chat?.message?.[chatID]
++            // Never submit incomplete streaming text to the translator.
++            if(chat?.isStreaming && chatID === chat.message.length - 1 && message?.role === 'char'){
++                lastChatId = -2
++                return await ParseMarkdown(data, charArg, mode, chatID, getCbsCondition())
++            }
+             if((!isEqual(lastCharArg, charArg)) || (chatID !== lastChatId)){
+                 lastParsedQueue = ''
+                 lastCharArg = charArg
+@@ -240,8 +247,16 @@
+                 try {
+                     // The Auto Translation checkbox is hidden while Translator Language is
+                     // Disabled (''), so a stale autoTranslate must not keep translating.
++                    const newReply = DBState.db.autoTranslateNewOnly && (
++                        !firstMessage && message?.role === 'char' &&
++                        (message.time ?? 0) >= (DBState.db.autoTranslateSince ?? Infinity)
++                    )
+                     if(DBState.db.autoTranslate && DBState.db.translator){
+-                        if(DBState.db.autoTranslateCachedOnly && DBState.db.translatorType === 'llm'){
++                        const cachedOnly = DBState.db.autoTranslateCachedOnly && DBState.db.translatorType === 'llm'
++                        if(newReply || (!DBState.db.autoTranslateNewOnly && !cachedOnly)){
++                            translateText = true
++                        }
++                        else if(cachedOnly){
+                             const cache = DBState.db.translateBeforeHTMLFormatting
+                             ? await getLLMCache(data)
+                             : !DBState.db.legacyTranslation
+@@ -250,9 +265,6 @@
+                   
+                             translateText = cache !== null
+                         }
+-                        else{
+-                            translateText = true
+-                        }
+                     }
+ 
+                     const lastTranslated = translated
+diff --git a/src/lib/UI/PromptDataItem.svelte b/src/lib/UI/PromptDataItem.svelte
+index 067797d..433cef9 100644
+--- a/src/lib/UI/PromptDataItem.svelte
++++ b/src/lib/UI/PromptDataItem.svelte
+@@ -262,6 +262,7 @@
+                 promptItem.rangeStart = -1000
+                 promptItem.rangeEnd = 'end'
+             }
++            if(promptItem.type === 'lorebook') delete promptItem.role2
+             if(hasPromptBlockRole(promptItem) && !isPromptRole(promptItem.role2)){
+                 promptItem.role2 = 'system'
+             }
+@@ -361,7 +362,20 @@
+                 }} />
+             {/if}
+         {/if}
+-        {#if hasPromptBlockRole(promptItem)}
++        {#if promptItem.type === 'lorebook'}
++            <span>{language.role}</span>
++            <SelectInput value={promptItem.role2 ?? ''} onchange={(event) => {
++                if(promptItem.type !== 'lorebook') return
++                const role = event.currentTarget.value
++                if(role === 'system' || role === 'user' || role === 'bot') promptItem.role2 = role
++                else delete promptItem.role2
++            }}>
++                <OptionInput value="">{language.none}</OptionInput>
++                <OptionInput value="user">{language.user}</OptionInput>
++                <OptionInput value="bot">{language.character}</OptionInput>
++                <OptionInput value="system">{language.systemPrompt}</OptionInput>
++            </SelectInput>
++        {:else if hasPromptBlockRole(promptItem)}
+             <span>{language.role}</span>
+             <SelectInput value={promptItem.role2 ?? 'system'} onchange={(event) => {
+                 if(hasPromptBlockRole(promptItem)){
+diff --git a/src/ts/process/index.svelte.ts b/src/ts/process/index.svelte.ts
+index 586854f..a9c4133 100644
+--- a/src/ts/process/index.svelte.ts
++++ b/src/ts/process/index.svelte.ts
+@@ -720,6 +720,11 @@ async function runSendChat(chatProcessIndex = -1,arg:{
+         }
+     }
+ 
++    function getLorebookPrompts(role?: 'user'|'bot'|'system'){
++        if(!role) return unformated.lorebook
++        return unformated.lorebook.map(chat => ({ ...chat, role: convertPromptRole[role] }))
++    }
++
+     function getDescriptionPrompts(role?: 'user'|'bot'|'system'){
+         const pmt = [
+             ...safeStructuredClone(beforeDescriptionPrompts),
+@@ -780,7 +785,7 @@ async function runSendChat(chatProcessIndex = -1,arg:{
+                     break
+                 }
+                 case 'lorebook':{
+-                    await tokenizeChatArray(unformated.lorebook)
++                    await tokenizeChatArray(getLorebookPrompts(card.role2))
+                     break
+                 }
+                 case 'postEverything':{
+@@ -1340,7 +1345,7 @@ async function runSendChat(chatProcessIndex = -1,arg:{
+                     break
+                 }
+                 case 'lorebook':{
+-                    pushPrompts(unformated.lorebook)
++                    pushPrompts(getLorebookPrompts(card.role2))
+                     break
+                 }
+                 case 'postEverything':{
+diff --git a/src/ts/setting/languageSettingsData.svelte.ts b/src/ts/setting/languageSettingsData.svelte.ts
+index a0a19ec..70ae3a8 100644
+--- a/src/ts/setting/languageSettingsData.svelte.ts
++++ b/src/ts/setting/languageSettingsData.svelte.ts
+@@ -224,10 +224,26 @@ export const languageSettingsItems: SettingItem[] = [
+         type: 'check',
+         labelKey: 'autoTranslation',
+         bindKey: 'autoTranslate',
++        onChange: (enabled, ctx) => {
++            if(enabled) ctx.db.autoTranslateSince = Date.now()
++        },
+         helpKey: 'autoTranslation',
+         classes: 'mt-2',
+         condition: (ctx) => !!ctx.db.translator,
+     },
++    {
++        id: 'lang.autoTranslateNewOnly',
++        type: 'check',
++        labelKey: 'autoTranslateNewOnly',
++        bindKey: 'autoTranslateNewOnly',
++        onChange: (enabled, ctx) => {
++            if(enabled){
++                ctx.db.autoTranslateSince = Date.now()
++            }
++        },
++        classes: 'mt-2',
++        condition: (ctx) => !!ctx.db.translator,
++    },
+     // moved from Advanced
+     { id: 'adv.noWaitTrans', type: 'check', labelKey: 'noWaitForTranslate', bindKey: 'noWaitForTranslate', helpKey: 'noWaitForTranslate', classes: 'mt-4', condition: (ctx) => !!ctx.db.translator },
+ 
+diff --git a/src/ts/storage/database.svelte.ts b/src/ts/storage/database.svelte.ts
+index ecb0e00..62ce462 100644
+--- a/src/ts/storage/database.svelte.ts
++++ b/src/ts/storage/database.svelte.ts
+@@ -1138,6 +1138,8 @@ export interface Database{
+     customBackground:string
+     textgenWebUIStreamURL:string
+     textgenWebUIBlockingURL:string
++    autoTranslateNewOnly?: boolean
++    autoTranslateSince?: number
+     autoTranslate: boolean
+     fullScreen:boolean
+     playMessage:boolean
+@@ -3416,6 +3418,7 @@ function normalizePromptTemplate(template: PromptItem[]|null|undefined): PromptI
+             case 'persona':
+             case 'description':
+             case 'authornote':
++            case 'lorebook':
+             case 'memory':{
+                 if(item.role2 !== undefined && item.role2 !== null){
+                     item.role2 = normalizePromptRole(item.role2) ?? 'system'
+diff --git a/src/ts/translator/translator.ts b/src/ts/translator/translator.ts
+index 5356752..d0bfd6b 100644
+--- a/src/ts/translator/translator.ts
++++ b/src/ts/translator/translator.ts
+@@ -311,12 +311,8 @@ export async function translateHTML(html: string, reverse:boolean, charArg:simpl
+     }
+     let db = getDatabase()
+     let DoingChat = get(doingChat)
+-    if(DoingChat){
+-        if(isExpTranslator()){
+-            if(!(db.translatorType === 'llm' && await getLLMCache(html) !== null)){
+-                return html
+-            }
+-        }
++    if(DoingChat && db.translatorType !== 'llm'){
++        if(isExpTranslator()) return html
+     }
+     if(db.translatorType === 'llm'){
+         const tr = db.translator || 'en'
+diff --git a/src/ts/translator/translatorLlmCache.test.ts b/src/ts/translator/translatorLlmCache.test.ts
+index bcc3bf0..fd5d251 100644
+--- a/src/ts/translator/translatorLlmCache.test.ts
++++ b/src/ts/translator/translatorLlmCache.test.ts
+@@ -15,7 +15,7 @@ vi.mock('../storage/database.svelte', () => ({
+ }))
+ vi.mock('../globalApi.svelte', () => ({ globalFetch: vi.fn() }))
+ vi.mock('../alert', () => ({ notifyError: vi.fn() }))
+-vi.mock('../process/index.svelte', () => ({ doingChat: { subscribe: (fn: (v: boolean) => void) => { fn(false); return () => {} } } }))
++vi.mock('../process/index.svelte', () => ({ doingChat: { subscribe: (fn: (v: boolean) => void) => { fn(true); return () => {} } } }))
+ vi.mock('../parser/parser.svelte', () => ({ applyMarkdownToNode: vi.fn(), risuChatParser: (t: string) => t }))
+ vi.mock('../stores.svelte', () => ({ selectedCharID: { subscribe: (fn: (v: number) => void) => { fn(0); return () => {} } } }))
+ vi.mock('../process/modules', () => ({ getModuleRegexScripts: () => [] }))
+@@ -94,3 +94,11 @@ describe('LLM translation cache', () => {
+         expect(requestChatData).toHaveBeenCalledTimes(1)
+     })
+ })
++
++it('dispatches an auxiliary LLM translation during main generation', async () => {
++    const t = await load()
++    requestChatData.mockClear()
++    requestChatData.mockResolvedValueOnce({ type: 'success', result: 'translated' })
++    await t.translateHTML('concurrent test', false, '', 2)
++    expect(requestChatData).toHaveBeenCalledTimes(1)
++})
