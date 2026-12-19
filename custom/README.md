@@ -14,3 +14,13 @@
 - 프롬프트 템플릿의 Lorebook 블록 역할 선택
 - 새 답변만 자동 번역하며 기존 캐시 표시와 함께 사용 가능
 - 메인 답변 생성 중 이전 메시지의 LLM 번역 허용
+
+## Oracle Linux 자동 적용
+
+일반 사용자로 install.sh를 실행하면 pocketrisu.service의 설치 폴더를 확인하고 별도의 pocketrisu-screen.timer를 등록합니다. 공식 업데이트 버튼을 그대로 사용하세요. 같은 버전의 공개 빌드가 있으면 10분 이내 또는 다음 점검 때 화면을 교체합니다. 브라우저를 새로 고치세요. 설치 전 포크의 배포 파일을 신뢰할 수 있는지 확인하세요. 각 버전의 원본 화면은 ~/.pocketrisu-screen/original-버전 에 보관하므로 디스크 사용량이 늘어납니다.
+
+자동 적용 중지 및 현재 버전 원본 복구
+
+```bash
+sudo systemctl disable --now pocketrisu-screen.timer && sudo systemctl stop pocketrisu-screen.service && /usr/bin/python3 -I ~/.pocketrisu-screen/screen.py --restore
+```
