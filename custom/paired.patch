@@ -1,0 +1,43 @@
+diff --git a/server/node/server.cjs b/server/node/server.cjs
+index ff1c534..affb9c2 100644
+--- a/server/node/server.cjs
++++ b/server/node/server.cjs
+@@ -9060,8 +9060,25 @@ app.post('/api/self-update', async (req, res) => {
+         }
+ 
+         // 2. Download
+-        tmpDir = path.join(os.tmpdir(), `risu-update-${Date.now()}`);
+-        await fs.mkdir(tmpDir, { recursive: true });
++        if (process.platform !== 'linux' || !/^\d+\.\d+\.\d+$/.test(targetVersion) || updateInfo.manualOnly) {
++            throw new Error('수정판 자동 업데이트 대상이 아닙니다. 업데이트를 보류합니다.');
++        }
++        tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'risu-update-'));
++        const paired = async (phase, source = '') => {
++            if (clientDisconnected) throw new Error('Client disconnected');
++            const run = require('node:util').promisify(require('node:child_process').execFile);
++            try {
++                await run('/usr/bin/python3', ['-I', path.join(__dirname, 'paired.py'),
++                    phase, targetVersion, tmpDir, source], { timeout: 240000 });
++            } catch (err) {
++                if (err.code === 42) {
++                    throw new Error('v' + targetVersion + ' 수정판이 아직 준비되지 않았습니다. 현재 버전을 유지합니다. 준비 후 업데이트 버튼을 다시 눌러 주세요.');
++                }
++                throw new Error('수정판 다운로드 또는 검증 실패로 업데이트를 보류합니다. 현재 버전을 유지합니다.');
++            }
++        };
++        send('checking', 0, 'v' + targetVersion + ' 수정판 확인 및 다운로드 중…');
++        await paired('fetch');
+         const archivePath = path.join(tmpDir, assetInfo.filename);
+ 
+         send('downloading', 0, 'Starting download...');
+@@ -9135,6 +9152,10 @@ app.post('/api/self-update', async (req, res) => {
+             catch { throw new Error('Downloaded Windows package is missing bin/'); }
+         }
+ 
++        send('extracting', null, '공식 패키지와 수정판 검증 중…');
++        await paired('stage', sourceDir);
++        if (clientDisconnected) throw new Error('Client disconnected');
++
+         // 5. Replace files (follows updater.cjs Phase 1-4 pattern)
+         // Stop tunnel before replacing files to avoid file lock issues
+         stopTunnel();
