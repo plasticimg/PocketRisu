@@ -47,6 +47,9 @@ def swap(a,b):
     if lib.renameat2(-100,os.fsencode(a),-100,os.fsencode(b),2):
         raise OSError(ctypes.get_errno(),'Atomic exchange failed')
 
+def checksum(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
 def apply(root,v,archive,digest):
     require(re.fullmatch('sha256:[0-9a-f]{64}',digest),'Missing SHA-256')
     h=hashlib.sha256()
@@ -54,6 +57,10 @@ def apply(root,v,archive,digest):
         for data in iter(lambda:f.read(1024*1024),b''): h.update(data)
     require('sha256:'+h.hexdigest()==digest,'Download checksum mismatch')
     backup=state/('original-'+v)
+    upgrading=(root/'dist/.custom-version').is_file()
+    if upgrading:
+        require((root/'dist/.custom-version').read_text()==v and not backup.is_symlink() and (backup/'index.html').is_file() and not (backup/'.custom-version').exists(),'Original screen missing')
+        backup=state/('previous-'+v+'-'+str(os.getpid()))
     require(not backup.exists() and not backup.is_symlink(),'Existing backup retained')
     with zipfile.ZipFile(str(archive)) as z:
         require(z.read('version.txt').decode().strip()==v,'Wrong version')
@@ -62,25 +69,57 @@ def apply(root,v,archive,digest):
         temp=Path(tempfile.mkdtemp(dir=str(state)))
         try:
             for i in files:
-                if i.filename=='version.txt': continue
+                if i.filename in ('version.txt','request-logs.cjs','original.sha256'): continue
                 p=Path(i.filename)
                 require(p.parts and p.parts[0]=='dist' and '..' not in p.parts and '\\' not in i.filename and (i.external_attr>>16)&0o170000!=0o120000,'Unsafe asset')
                 z.extract(i,str(temp))
             d=temp/'dist'
             require((d/'index.html').stat().st_size>0 and any((d/'assets').glob('*.js')),'Incomplete dist')
             (d/'.custom-version').write_text(v)
-            require(version(root)==v and not (root/'dist/.custom-version').exists(),'App changed')
+            module=root/'server/node/request-logs.cjs'
+            original=state/('request-logs-'+v+'.original')
+            has_module='request-logs.cjs' in z.namelist()
+            if has_module:
+                expected=z.read('original.sha256').decode().strip()
+                require(module.is_file() and module.resolve()==module and checksum(module)==expected,'Unexpected server module')
+                require(not original.exists() and not original.is_symlink(),'Existing server backup retained')
+                candidate=temp/'request-logs.cjs'
+                candidate.write_bytes(z.read('request-logs.cjs'))
+                require(b'/api/request-logs/usage-backup' in candidate.read_bytes(),'Missing usage API')
+                subprocess.check_call([str(root/'bin/node'),'--check',str(candidate)])
+                (d/'.usage2').write_text(checksum(candidate))
+                (d/'.original-sha').write_text(expected)
+            require(version(root)==v and (root/'dist/.custom-version').exists()==upgrading,'App changed')
             os.rename(str(d),str(backup))
-            swap(root/'dist',backup)
+            if has_module:
+                os.rename(str(candidate),str(original))
+                swap(module,original)
+            try:
+                swap(root/'dist',backup)
+            except BaseException:
+                if has_module: swap(module,original)
+                raise
         finally:
             shutil.rmtree(str(temp))
-    print('Applied PocketRisu custom '+v+'. Refresh the browser.')
+    print('Applied PocketRisu custom '+v+'. Restart pocketrisu.service and refresh the browser.')
 
 def restore(root,v):
     backup=state/('original-'+v)
     require((root/'dist/.custom-version').read_text()==v and not backup.is_symlink() and (backup/'index.html').is_file() and not (backup/'.custom-version').exists(),'No matching original')
     require(version(root)==v,'App changed')
-    swap(root/'dist',backup)
+    marker=root/'dist/.usage2'
+    module=root/'server/node/request-logs.cjs'
+    original=state/('request-logs-'+v+'.original')
+    if marker.exists():
+        require(module.resolve()==module and original.resolve()==original and checksum(module)==marker.read_text() and checksum(original)==(root/'dist/.original-sha').read_text(),'Server changed')
+        swap(module,original)
+    try:
+        swap(root/'dist',backup)
+    except BaseException:
+        if marker.exists(): swap(module,original)
+        raise
+    if (backup/'.usage2').exists():
+        os.rename(str(original),str(state/('disabled-server-'+v+'-'+str(os.getpid()))))
     os.rename(str(backup),str(state/('disabled-'+v+'-'+str(os.getpid()))))
     print('Restored official screen '+v)
 
@@ -98,10 +137,12 @@ def main():
             return
         if (root/'dist/.custom-version').exists():
             require((root/'dist/.custom-version').read_text()==v,'Unexpected custom version')
-            print('Already applied '+v)
-            return
+            if (root/'dist/.usage2').exists():
+                require(checksum(root/'server/node/request-logs.cjs')==(root/'dist/.usage2').read_text(),'Server changed')
+                print('Already applied '+v)
+                return
         require(shutil.disk_usage(str(state)).free>850*1024**2,'Insufficient disk space')
-        tag='custom-v'+v
+        tag='custom-v'+v+'-usage2'
         try:
             with urlopen('https://api.github.com/repos/'+repo+'/releases/tags/'+tag,timeout=20) as r:
                 release=json.load(r)
@@ -122,6 +163,9 @@ def main():
                     require(f.tell()+len(data)<=asset['size'],'Oversized archive')
                     f.write(data)
             require(archive.stat().st_size==asset['size'] and service()==root,'Incomplete download or service changed')
+            require('sha256:'+checksum(archive)==asset['digest'],'Download checksum mismatch')
+            with zipfile.ZipFile(str(archive)) as z:
+                require('request-logs.cjs' in z.namelist(),'Missing server module')
             apply(root,v,archive,asset['digest'])
 
 if __name__=='__main__': main()
@@ -158,5 +202,12 @@ sudo install -m 644 "$tmp/screen.service" /etc/systemd/system/pocketrisu-screen.
 sudo install -m 644 "$tmp/screen.timer" /etc/systemd/system/pocketrisu-screen.timer
 sudo systemctl daemon-reload
 sudo systemctl enable --now pocketrisu-screen.timer
-sudo systemctl start pocketrisu-screen.service
+sudo systemctl restart pocketrisu-screen.service
 sudo journalctl -u pocketrisu-screen.service -n 5 --no-pager
+root=$(systemctl show pocketrisu.service -p WorkingDirectory --value)
+if [[ -f "$root/dist/.usage2" ]]; then
+    echo "Usage backup installed. Restart pocketrisu.service to activate."
+else
+    echo "Waiting for matching usage build. No restart needed yet."
+    exit 1
+fi
