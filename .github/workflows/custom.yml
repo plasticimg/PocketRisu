@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           tag=$(gh api repos/PocketRisu/PocketRisu/releases/latest --jq .tag_name)
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          if gh release view "custom-$tag-usage1" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx screen.zip; then exit 0; fi
+          if gh release view "custom-$tag-usage2" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx screen.zip; then exit 0; fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
   build:
     needs: check
@@ -102,4 +102,4 @@ jobs:
           TAG: ${{ needs.check.outputs.tag }}
         run: |
           sha256sum -c SHA256SUMS
-          gh release create "custom-$TAG-usage1" screen.zip SHA256SUMS custom/features.patch --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title "PocketRisu $TAG custom usage backup" --notes "Screen and request-logs.cjs for https://github.com/PocketRisu/PocketRisu/tree/$TAG with the attached GPL-3.0 patch. Use custom/install.sh with the matching portable version and restart once."
+          gh release create "custom-$TAG-usage2" screen.zip SHA256SUMS custom/features.patch --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title "PocketRisu $TAG custom usage backup" --notes "Screen and request-logs.cjs for https://github.com/PocketRisu/PocketRisu/tree/$TAG with the attached GPL-3.0 patch. Use custom/install.sh with the matching portable version and restart once."
