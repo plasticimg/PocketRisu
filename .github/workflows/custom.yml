@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           tag=$(gh api repos/PocketRisu/PocketRisu/releases/latest --jq .tag_name)
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          if gh release view "custom-$tag-usage2" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx screen.zip; then exit 0; fi
+          if gh release view "custom-$tag-paired1" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx paired.zip; then exit 0; fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
   build:
     needs: check
@@ -41,9 +41,14 @@ jobs:
           persist-credentials: false
       - working-directory: official
         run: |
-          sha256sum server/node/request-logs.cjs | cut -d " " -f1 > ../original.sha256
+          mkdir ../original
+          cp server/node/{server,request-logs}.cjs ../original/
+          sha256sum server/node/{server,request-logs}.cjs | cut -d " " -f1 > ../original.sha256
           git apply --check ../custom/features.patch
           git apply ../custom/features.patch
+          git apply --check ../custom/paired.patch
+          git apply ../custom/paired.patch
+          node --check server/node/server.cjs
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: official/package.json
@@ -58,28 +63,27 @@ jobs:
           pnpm exec vite build
           mkdir ../package
           cp -r dist ../package/
-          cp ../custom/features.patch ../package/
+          cp ../custom/{features,paired}.patch ../package/
       - name: Check installer and exercise swap and rollback
         env:
           TAG: ${{ needs.check.outputs.tag }}
         run: |
-          bash -n custom/install.sh
-          sed -n "/^cat .*<<'PYTHON'$/,/^PYTHON$/p" custom/install.sh | sed '1d;$d' > custom/screen.py
+          bash -n custom/paired.sh
+          sed -n "/^cat .*<<'PYTHON'$/,/^PYTHON$/p" custom/paired.sh | sed '1d;$d' > custom/paired.py
           echo "${TAG#v}" > package/version.txt
           test "$(node -p "require('./official/package.json').version")" = "${TAG#v}"
-          (cd package && zip -qr ../screen.zip dist version.txt)
-          python3 custom/test_screen.py screen.zip "${TAG#v}"
-          cp official/server/node/request-logs.cjs package/
-          cp original.sha256 package/
-          (cd package && zip -q ../screen.zip request-logs.cjs original.sha256)
-          sha256sum screen.zip > SHA256SUMS
+          cp official/server/node/{server,request-logs}.cjs custom/paired.py original.sha256 package/
+          (cd package && zip -qr ../paired.zip dist version.txt server.cjs request-logs.cjs paired.py original.sha256)
+          python3 custom/test_paired.py paired.zip "${TAG#v}"
+          sha256sum paired.zip > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: release-files
           path: |
-            screen.zip
+            paired.zip
             SHA256SUMS
             custom/features.patch
+            custom/paired.patch
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -102,4 +106,4 @@ jobs:
           TAG: ${{ needs.check.outputs.tag }}
         run: |
           sha256sum -c SHA256SUMS
-          gh release create "custom-$TAG-usage2" screen.zip SHA256SUMS custom/features.patch --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title "PocketRisu $TAG custom usage backup" --notes "Screen and request-logs.cjs for https://github.com/PocketRisu/PocketRisu/tree/$TAG with the attached GPL-3.0 patch. Use custom/install.sh with the matching portable version and restart once."
+          gh release create "custom-$TAG-paired1" paired.zip SHA256SUMS custom/features.patch custom/paired.patch --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title "PocketRisu $TAG paired update" --notes "Linux portable paired build for https://github.com/PocketRisu/PocketRisu/tree/$TAG with attached GPL-3.0 patches. See custom/README.md for setup."
