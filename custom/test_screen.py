@@ -29,3 +29,29 @@ with tempfile.TemporaryDirectory() as t:
     assert (root/'dist/index.html').read_text()=='original'
     assert (root/'save/db').read_text()=='original'
     print('Apply, restore, version, checksum, update guard and data preservation passed')
+
+    # Upgrade from the original screen-only timer without replacing its official backup.
+    s.apply(root,v,z,digest)
+    (s.state/('disabled-'+v+'-'+str(os.getpid()))).rename(base/'first-disabled')
+    module=root/'server/node/request-logs.cjs'
+    module.write_text('official')
+    (root/'bin').mkdir()
+    import shutil
+    (root/'bin/node').symlink_to(shutil.which('node'))
+    upgrade=base/'upgrade.zip'
+    shutil.copyfile(z,upgrade)
+    with zipfile.ZipFile(upgrade,'a') as out:
+        out.writestr('original.sha256',s.checksum(module))
+        out.write('official/server/node/request-logs.cjs','request-logs.cjs')
+    digest='sha256:'+s.checksum(upgrade)
+    module.write_text('unexpected')
+    reject(lambda:s.apply(root,v,upgrade,digest))
+    module.write_text('official')
+    s.apply(root,v,upgrade,digest)
+    assert (root/'dist/.usage2').read_text()==s.checksum(module)
+    assert '/api/request-logs/usage-backup' in module.read_text()
+    s.restore(root,v)
+    assert module.read_text()=='official'
+    assert (root/'dist/index.html').read_text()=='original'
+    assert (root/'save/db').read_text()=='original'
+    print('Usage upgrade, server hash check and rollback passed')
