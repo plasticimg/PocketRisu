@@ -1,5 +1,112 @@
+diff --git a/server/node/request-logs.cjs b/server/node/request-logs.cjs
+index 9635c4b..bd2af26 100644
+--- a/server/node/request-logs.cjs
++++ b/server/node/request-logs.cjs
+@@ -583,6 +583,67 @@ function createRequestLogs(opts = {}) {
+             }
+         });
+ 
++        // Explicit columns keep request content, URLs, IDs and headers out of backups.
++        const fields = [
++            'timestamp', 'day', 'category', 'source', 'model', 'provider',
++            'success', 'streaming', 'duration_ms', 'input_tokens', 'output_tokens',
++            'cached_tokens', 'reasoning_tokens',
++        ];
++        const format = 'pocketrisu-usage-v1';
++        const select = db.prepare('SELECT ' + fields.join(',') + ' FROM usage ORDER BY id');
++        const insert = db.prepare('INSERT INTO usage (' + fields.join(',') +
++            ') VALUES (' + fields.map(() => '?').join(',') + ')');
++        const bounded = (v, n) => v === null || (typeof v === 'string' && v.length <= n);
++        function valid(r) {
++            return r && typeof r === 'object' && Object.keys(r).length === fields.length &&
++                Number.isSafeInteger(r.timestamp) && r.timestamp >= 0 && r.timestamp < 253402300800000 &&
++                typeof r.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.day) &&
++                Number.isFinite(Date.parse(r.day)) && new Date(r.day).toISOString().slice(0,10) === r.day &&
++                r.category === 'llm' && SOURCES.includes(r.source) &&
++                bounded(r.model, 128) && bounded(r.provider, 64) &&
++                [0,1].includes(r.success) && [0,1].includes(r.streaming) &&
++                (r.duration_ms === null || Number.isSafeInteger(r.duration_ms)) &&
++                fields.slice(9).every(k => Number.isSafeInteger(r[k]) && r[k] >= 0 && r[k] <= 2147483647);
++        }
++        const values = row => fields.map(k => row[k]);
++        const merge = db.transaction(rows => {
++            // Multiset union preserves simultaneous identical requests across repeated imports.
++            const counts = new Map();
++            for (const row of select.iterate()) {
++                const key = JSON.stringify(values(row));
++                counts.set(key, (counts.get(key) || 0) + 1);
++            }
++            let added = 0;
++            for (const row of rows) {
++                const data = values(row);
++                const key = JSON.stringify(data);
++                const remaining = counts.get(key);
++                if (remaining) counts.set(key, remaining - 1);
++                else {
++                    insert.run(...data);
++                    added++;
++                }
++            }
++            return { added, skipped: rows.length - added };
++        });
++        app.get('/api/request-logs/usage-backup', async (req, res, next) => {
++            if (!await guard(req, res)) return;
++            try {
++                res.set('Cache-Control', 'no-store').json({ format, rows: select.all() });
++            } catch (error) { next(error); }
++        });
++        app.post('/api/request-logs/usage-backup', async (req, res, next) => {
++            if (!await guard(req, res) || !sessionGuard(req, res)) return;
++            try {
++                const body = req.body;
++                if (body?.format !== format || Object.keys(body).length !== 2 ||
++                    !Array.isArray(body.rows) || !body.rows.every(valid)) {
++                    return res.status(400).json({ error: 'Invalid usage backup' });
++                }
++                res.json(merge.immediate(body.rows));
++            } catch (error) { next(error); }
++        });
++
+         app.get('/api/request-logs/usage', async (req, res, next) => {
+             if (!await guard(req, res)) return;
+             try {
+diff --git a/server/node/request-logs.test.ts b/server/node/request-logs.test.ts
+index b5c2096..3a3af5b 100644
+--- a/server/node/request-logs.test.ts
++++ b/server/node/request-logs.test.ts
+@@ -459,6 +459,30 @@ describe('routes', () => {
+         })
+     }
+ 
++    it('exports only usage and merges overlapping backups atomically', async () => {
++        const url = '/api/request-logs/usage-backup'
++        const restore = (data: unknown, auth = AUTH_TOKEN) => fetch(base + url, {
++            method: 'POST', headers: { 'content-type': 'application/json', 'risu-auth': auth },
++            body: JSON.stringify(data),
++        })
++        const item = entry()
++        await post([item, item])
++        const backup = await (await get(url)).json()
++        expect(backup.rows).toHaveLength(2)
++        expect(JSON.stringify(backup)).not.toMatch(/hello|messages|example.com|chat_id|requestBody/)
++        expect((await fetch(base + url)).status).toBe(400)
++        expect((await restore(backup, 'bad')).status).toBe(400)
++        routed.clearUsage()
++        await post(item)
++        const invalid = { ...backup.rows[0], input_tokens: -1 }
++        expect((await restore({ ...backup, rows: [...backup.rows, invalid] })).status).toBe(400)
++        expect(routed.queryUsage().total.requests).toBe(1)
++        expect(await (await restore(backup)).json()).toEqual({ added: 1, skipped: 1 })
++        expect(await (await restore(backup)).json()).toEqual({ added: 0, skipped: 2 })
++        expect(routed.queryUsage().total.inputTokens).toBe(200)
++        expect((await (await get('/api/request-logs')).json()).total).toBe(3)
++    })
++
+     it('rejects unauthenticated reads', async () => {
+         const res = await fetch(`${base}/api/request-logs`)
+         expect(res.status).toBe(400)
 diff --git a/src/lang/en.ts b/src/lang/en.ts
-index a27ac6a..e9dc739 100644
+index a27ac6a..9a44358 100644
 --- a/src/lang/en.ts
 +++ b/src/lang/en.ts
 @@ -1330,6 +1330,7 @@ export const languageEnglish = {
@@ -10,6 +117,21 @@ index a27ac6a..e9dc739 100644
      autoTranslateCachedOnly: "Auto-translate Cached Messages Only",
      notification: "Notification",
      permissionDenied: "Permission Denied by Your Browser or OS",
+@@ -2104,6 +2105,14 @@ export const languageEnglish = {
+     usageLoading: "Loading...",
+     usageFailedLoad: "Failed to load usage",
+     usageClearConfirm: "Delete all usage statistics? This cannot be undone.",
++    usageBackupExport: "Export all usage",
++    usageBackupImport: "Import usage",
++    usageBackupCount: "Total records: ",
++    usageBackupConfirm: "Merge new entries and keep existing statistics?",
++    usageBackupAdded: "Added: ",
++    usageBackupSkipped: "Duplicates: ",
++    usageBackupError: "Check the usage file and the custom server installation.",
++    usageBackupSize: "Usage files support up to 100 MB.",
+     usageClearAll: "Clear statistics",
+ 
+     // Storage dashboard
 diff --git a/src/lang/help.ko.ts b/src/lang/help.ko.ts
 index 55da0b5..1cc305c 100644
 --- a/src/lang/help.ko.ts
@@ -24,7 +146,7 @@ index 55da0b5..1cc305c 100644
          "legacyMediaFindings": "활성화하면 추가 검색 알고리즘을 사용하지 않고 기존 방식으로 미디어 에셋을 찾습니다.",
          "comfyWorkflow": "ComfyUI의 API 워크플로를 입력하세요. ComfyUI에서 'Workflow > Export (API)' 버튼을 눌러 API 워크플로를 가져올 수 있습니다. 워크플로 텍스트에 {{risu_prompt}}를 넣어야 하며, {{risu_prompt}}는 Risu에서 제공하는 프롬프트로 대체됩니다.",
 diff --git a/src/lang/ko.ts b/src/lang/ko.ts
-index 3e56d11..1f83623 100644
+index 3e56d11..9d5d365 100644
 --- a/src/lang/ko.ts
 +++ b/src/lang/ko.ts
 @@ -1445,7 +1445,8 @@ export const languageKorean = {
@@ -37,6 +159,21 @@ index 3e56d11..1f83623 100644
    notification: "알림",
    permissionDenied: "브라우저 또는 OS에 의해 권한이 거부되었습니다",
    customFlags: "커스텀 플래그",
+@@ -2290,6 +2291,14 @@ export const languageKorean = {
+   usageFailedLoad: "사용량을 불러오지 못했습니다",
+   usageClearConfirm:
+     "사용량 통계를 모두 삭제할까요? 되돌릴 수 없습니다.",
++  usageBackupExport: "전체 통계 내보내기",
++  usageBackupImport: "통계 불러오기",
++  usageBackupCount: "전체 기록 수 ",
++  usageBackupConfirm: "기존 통계를 유지하고 중복을 제외한 기록을 추가할까요?",
++  usageBackupAdded: "추가 ",
++  usageBackupSkipped: "중복 ",
++  usageBackupError: "통계 백업 파일과 수정판 서버 적용 여부를 확인해 주세요.",
++  usageBackupSize: "통계 파일은 최대 100MB까지 지원합니다.",
+   usageClearAll: "통계 삭제",
+ 
+   // 스토리지 대시보드
 diff --git a/src/lib/ChatScreens/ChatBody.svelte b/src/lib/ChatScreens/ChatBody.svelte
 index 7cd02c4..57173c5 100644
 --- a/src/lib/ChatScreens/ChatBody.svelte
@@ -92,6 +229,106 @@ index 7cd02c4..57173c5 100644
                      }
  
                      const lastTranslated = translated
+diff --git a/src/lib/Setting/Pages/UsageStats.svelte b/src/lib/Setting/Pages/UsageStats.svelte
+index 9d3909a..9292bf6 100644
+--- a/src/lib/Setting/Pages/UsageStats.svelte
++++ b/src/lib/Setting/Pages/UsageStats.svelte
+@@ -7,7 +7,7 @@
+     import { alertConfirm, notifyError } from 'src/ts/alert'
+     import { language } from 'src/lang'
+     import {
+-        fetchUsage, clearRequestLogs,
++        fetchUsage, clearRequestLogs, authHeaders,
+         type UsageReport, type RequestLogSource,
+     } from 'src/ts/requestLog'
+ 
+@@ -86,6 +86,60 @@
+         }
+     }
+ 
++    let picker: HTMLInputElement
++    let transferring = $state(false)
++    let result = $state('')
++    const endpoint = '/api/request-logs/usage-backup'
++    const format = 'pocketrisu-usage-v1'
++
++    async function transfer(file?: File) {
++        if (transferring) return
++        transferring = true
++        result = ''
++        try {
++            if (!file) {
++                const response = await fetch(endpoint, { headers: await authHeaders(), cache: 'no-store' })
++                if (!response.ok) throw new Error()
++                const data = await response.json()
++                if (data.format !== format || !Array.isArray(data.rows)) throw new Error()
++                const blob = new Blob([JSON.stringify(data)], { type: 'application/json' })
++                if (blob.size > 100 * 1024 ** 2) {
++                    result = language.usageBackupSize
++                    return
++                }
++                const link = document.createElement('a')
++                link.href = URL.createObjectURL(blob)
++                link.download = 'PocketRisu-usage-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json'
++                link.click()
++                setTimeout(() => URL.revokeObjectURL(link.href), 60000)
++                result = language.usageBackupCount + data.rows.length
++                return
++            }
++            if (file.size > 100 * 1024 ** 2) {
++                result = language.usageBackupSize
++                return
++            }
++            const body = await file.text()
++            const data = JSON.parse(body)
++            if (data.format !== format || !Array.isArray(data.rows) || Object.keys(data).length !== 2) throw new Error()
++            if (!await alertConfirm(language.usageBackupCount + data.rows.length + '\n' + language.usageBackupConfirm)) return
++            const response = await fetch(endpoint, {
++                method: 'POST', headers: { ...await authHeaders(), 'Content-Type': 'application/json' }, body,
++            })
++            if (!response.ok) throw new Error()
++            const { added, skipped } = await response.json()
++            if (added + skipped !== data.rows.length) throw new Error()
++            result = language.usageBackupAdded + added + ' · ' + language.usageBackupSkipped + skipped
++            period = 'all'
++            selectedSources = new Set()
++            await load()
++        } catch {
++            result = language.usageBackupError
++        } finally {
++            transferring = false
++        }
++    }
++
+     async function handleClearUsage() {
+         if (!await alertConfirm(language.usageClearConfirm)) return
+         const ok = await clearRequestLogs(true)
+@@ -167,6 +221,16 @@
+ </script>
+ 
+ <p class="text-textcolor2 text-sm mb-4">{language.usageDesc}</p>
++<div class="flex flex-wrap gap-2 items-center mb-3">
++    <ShButton variant="outline" disabled={transferring} onclick={() => transfer()}>{language.usageBackupExport}</ShButton>
++    <ShButton variant="outline" disabled={transferring} onclick={() => picker.click()}>{language.usageBackupImport}</ShButton>
++    <input hidden type="file" accept=".json,application/json" bind:this={picker} onchange={() => {
++        const file = picker.files?.[0]
++        picker.value = ''
++        if (file) void transfer(file)
++    }} />
++    <span role="status" class="text-sm">{transferring ? '…' : result}</span>
++</div>
+ 
+ <div class="flex flex-col gap-3 mb-4">
+     <div class="flex gap-2 items-stretch flex-wrap">
+@@ -190,7 +254,7 @@
+             <RefreshCwIcon size={16} />
+             <span class="hidden sm:inline">{language.requestLogsRefresh}</span>
+         </ShButton>
+-        <ShButton variant="destructive" size="default" onclick={handleClearUsage}>
++        <ShButton variant="destructive" size="default" disabled={transferring} onclick={handleClearUsage}>
+             <Trash2Icon size={16} />
+             <span class="hidden sm:inline">{language.usageClearAll}</span>
+         </ShButton>
 diff --git a/src/lib/UI/PromptDataItem.svelte b/src/lib/UI/PromptDataItem.svelte
 index 067797d..433cef9 100644
 --- a/src/lib/UI/PromptDataItem.svelte
@@ -160,6 +397,19 @@ index 586854f..a9c4133 100644
                      break
                  }
                  case 'postEverything':{
+diff --git a/src/ts/requestLog.ts b/src/ts/requestLog.ts
+index 0ae280f..9faaedb 100644
+--- a/src/ts/requestLog.ts
++++ b/src/ts/requestLog.ts
+@@ -286,7 +286,7 @@ export interface RequestLogQuery {
+     bodies?: boolean
+ }
+ 
+-async function authHeaders(): Promise<Record<string, string>> {
++export async function authHeaders(): Promise<Record<string, string>> {
+     const { forageStorage } = await import('./globalApi.svelte')
+     return { 'risu-auth': await forageStorage.createAuth() }
+ }
 diff --git a/src/ts/setting/languageSettingsData.svelte.ts b/src/ts/setting/languageSettingsData.svelte.ts
 index a0a19ec..70ae3a8 100644
 --- a/src/ts/setting/languageSettingsData.svelte.ts
