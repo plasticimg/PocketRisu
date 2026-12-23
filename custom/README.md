@@ -2,7 +2,7 @@
 
 [빌드 실행 및 다운로드](https://github.com/plasticimg/PocketRisu/actions/workflows/custom.yml)
 
-매일 한국 시간 오전 11시 21분에 공식 최신 릴리스를 확인합니다. 실행은 지연될 수 있습니다. 새 버전의 소스에 features.patch를 적용하고 테스트가 통과하면 dist를 빌드합니다. 충돌하면 빌드를 중단합니다.
+매일 한국 시간 오전 11시 21분에 공식 최신 릴리스를 확인합니다. 실행은 지연될 수 있습니다. 새 버전의 소스에 features.patch와 paired.patch를 적용하고 테스트와 빌드를 거쳐 버전별 paired.zip을 게시합니다. 충돌하면 빌드를 중단합니다.
 
 ## 사용량 통계 백업
 
@@ -16,28 +16,30 @@
 - 새 답변만 자동 번역하며 기존 캐시 표시와 함께 사용 가능
 - 메인 답변 생성 중 이전 메시지의 LLM 번역 허용
 
-## Oracle Linux 포터블 설치
+## Linux 포터블 최초 전환
 
-기존 화면 전용 타이머 사용자는 아래 설치를 한 번 다시 실행하세요. 개인 포크를 신뢰하는 경우에만 사용하세요. 진행 중인 생성과 저장이 끝난 후 포터블 소유자 계정으로 실행합니다. 마지막 명령은 서비스를 잠시 재시작합니다.
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/plasticimg/PocketRisu/main/custom/install.sh -o ~/pocketrisu-usage-install.sh &&
-bash ~/pocketrisu-usage-install.sh &&
-sudo systemctl restart pocketrisu.service &&
-systemctl is-active pocketrisu.service
-```
-
-마지막에 active가 나오면 브라우저에서 강력 새로고침을 하세요. 설치기는 서비스 작업 폴더와 버전을 확인하고 custom-v버전-usage2 릴리스의 screen.zip 체크섬 및 원본 서버 모듈 해시를 검증합니다. dist와 server/node/request-logs.cjs를 교체하고 원본을 ~/.pocketrisu-screen에 보관합니다. 설치 과정에서는 DB를 변경하지 않습니다.
-
-공식 업데이트 버튼을 계속 사용할 수 있습니다. 공식 업데이트 후 타이머가 약 10분마다 같은 버전의 수정판을 찾아 적용합니다. 자동으로 실행 중인 채팅을 끊지 않도록 타이머는 서비스를 재시작하지 않습니다. 새 수정판이 설치되면 한 번 sudo systemctl restart pocketrisu.service를 실행하고 새로고침하세요. Waiting for matching usage build가 나오면 해당 버전의 배포가 끝난 뒤 설치 명령을 다시 실행하세요.
-
-## 자동 적용 중지 및 현재 버전 원본 복구
+기존 화면 전용 또는 usage2 타이머를 사용 중인 경우에도 한 번 실행합니다. 진행 중인 채팅과 저장이 끝난 뒤 포터블 소유자 계정으로 실행하세요. 이 포크의 화면과 서버 코드가 설치되므로 신뢰하는 경우에만 실행하세요.
 
 ```bash
-sudo systemctl disable --now pocketrisu-screen.timer &&
-sudo systemctl stop pocketrisu-screen.service &&
-/usr/bin/python3 -I ~/.pocketrisu-screen/screen.py --restore &&
-sudo systemctl restart pocketrisu.service
+curl -fsSL https://raw.githubusercontent.com/plasticimg/PocketRisu/main/custom/paired.sh -o ~/pocketrisu-paired.sh &&
+bash ~/pocketrisu-paired.sh
 ```
 
-원본 복구 후에도 가져온 사용량 기록은 남습니다.
+설치기는 pocketrisu.service 작업 폴더와 버전을 확인합니다. 이전 pocketrisu-screen.timer를 끄고 같은 버전의 수정판을 설치한 뒤 서비스를 한 번 재시작합니다. 마지막에 active가 나오면 브라우저를 강력 새로고침하세요. 설치 실패 시 타이머는 꺼진 상태로 남습니다. 기존 서버가 아직 전환되지 않았다면 공식 버튼에도 보류 기능이 없으므로 먼저 설치 결과를 확인하세요.
+
+## 다음 업데이트
+
+1. 브라우저에서 공식 업데이트 버튼을 누릅니다. 서버는 업데이트 대상과 같은 버전의 custom-v버전-paired1 릴리스에서 paired.zip을 찾습니다.
+2. 수정판이 없거나 검증에 실패하면 현재 버전을 유지합니다. 기존 업데이트 창에 사유가 나타납니다. 준비된 뒤 버튼을 다시 눌러 주세요. 자동 재시도나 예약 재시작은 없습니다.
+3. 수정판 다운로드와 SHA-256 확인 후 공식 포터블을 내려받습니다. 임시 폴더에서 버전과 원본 서버 파일 해시를 확인하고 화면, 사용량 모듈, 다음 업데이트에 필요한 서버 코드와 도우미를 함께 적용합니다.
+4. 공식 업데이터가 준비된 파일을 설치하고 재시작합니다. 추가 SSH 작업은 필요 없습니다. 공식 수동 설치 전용 릴리스나 패치 충돌로 빌드가 중단된 경우에는 별도 대응이 필요합니다.
+
+이 동작은 Linux 포터블의 브라우저 내장 업데이트에 적용됩니다. 별도 명령줄 업데이터나 공식 압축 파일 덮어쓰기는 수정판을 유지하지 않습니다.
+
+## 최초 설치 되돌리기
+
+최초 설치와 같은 버전에서만 아래 명령으로 전환 직전의 화면과 서버 파일을 복구할 수 있습니다. DB는 교체하지 않으며 예전 타이머도 다시 켜지지 않습니다. 버전이 바뀐 뒤에는 이전 버전 파일을 덮어쓰지 마세요.
+
+```bash
+bash ~/pocketrisu-paired.sh --restore
+```
