@@ -230,7 +230,7 @@ index 7cd02c4..57173c5 100644
  
                      const lastTranslated = translated
 diff --git a/src/lib/Setting/Pages/UsageStats.svelte b/src/lib/Setting/Pages/UsageStats.svelte
-index 9d3909a..9292bf6 100644
+index 9d3909a..5842b45 100644
 --- a/src/lib/Setting/Pages/UsageStats.svelte
 +++ b/src/lib/Setting/Pages/UsageStats.svelte
 @@ -7,7 +7,7 @@
@@ -284,7 +284,7 @@ index 9d3909a..9292bf6 100644
 +            if (data.format !== format || !Array.isArray(data.rows) || Object.keys(data).length !== 2) throw new Error()
 +            if (!await alertConfirm(language.usageBackupCount + data.rows.length + '\n' + language.usageBackupConfirm)) return
 +            const response = await fetch(endpoint, {
-+                method: 'POST', headers: { ...await authHeaders(), 'Content-Type': 'application/json' }, body,
++                method: 'POST', headers: { ...await authHeaders(true), 'Content-Type': 'application/json' }, body,
 +            })
 +            if (!response.ok) throw new Error()
 +            const { added, skipped } = await response.json()
@@ -398,18 +398,23 @@ index 586854f..a9c4133 100644
                  }
                  case 'postEverything':{
 diff --git a/src/ts/requestLog.ts b/src/ts/requestLog.ts
-index 0ae280f..9faaedb 100644
+index 0ae280f..bbc40da 100644
 --- a/src/ts/requestLog.ts
 +++ b/src/ts/requestLog.ts
-@@ -286,7 +286,7 @@ export interface RequestLogQuery {
+@@ -286,9 +286,11 @@ export interface RequestLogQuery {
      bodies?: boolean
  }
  
 -async function authHeaders(): Promise<Record<string, string>> {
-+export async function authHeaders(): Promise<Record<string, string>> {
++export async function authHeaders(withSession = false): Promise<Record<string, string>> {
      const { forageStorage } = await import('./globalApi.svelte')
-     return { 'risu-auth': await forageStorage.createAuth() }
+-    return { 'risu-auth': await forageStorage.createAuth() }
++    const headers: Record<string, string> = { 'risu-auth': await forageStorage.createAuth() }
++    if (withSession) headers['x-session-id'] = await forageStorage.getSessionId()
++    return headers
  }
+ 
+ function toQueryString(query: RequestLogQuery): string {
 diff --git a/src/ts/setting/languageSettingsData.svelte.ts b/src/ts/setting/languageSettingsData.svelte.ts
 index a0a19ec..70ae3a8 100644
 --- a/src/ts/setting/languageSettingsData.svelte.ts
