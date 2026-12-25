@@ -511,3 +511,15 @@ index bcc3bf0..fd5d251 100644
 +    await t.translateHTML('concurrent test', false, '', 2)
 +    expect(requestChatData).toHaveBeenCalledTimes(1)
 +})
+diff --git a/src/ts/parser/parser.svelte.ts b/src/ts/parser/parser.svelte.ts
+--- a/src/ts/parser/parser.svelte.ts
++++ b/src/ts/parser/parser.svelte.ts
+@@ -1024,7 +1024,7 @@
+                 j++
+             }
+             if (depth === 0) {
+-                result += `<details><summary>${language.cot}</summary>${data.substring(i + 10, j - 1)}</details>`
++                result += `<details class="x-risu-thoughts"><summary>${language.cot}</summary>${data.substring(i + 10, j - 1)}</details>`
+                 i = j + 10
+                 continue
+             }
