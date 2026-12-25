@@ -523,3 +523,65 @@ diff --git a/src/ts/parser/parser.svelte.ts b/src/ts/parser/parser.svelte.ts
                  i = j + 10
                  continue
              }
+diff --git a/src/lib/ChatScreens/DefaultChatScreen.svelte b/src/lib/ChatScreens/DefaultChatScreen.svelte
+--- a/src/lib/ChatScreens/DefaultChatScreen.svelte
++++ b/src/lib/ChatScreens/DefaultChatScreen.svelte
+@@ -24,5 +24,5 @@
+     import { alertConfirm, alertError, alertWait, notifySuccess, notifyError, notifyInfo, notifyWarning } from "../../ts/alert";
+     import { playNotificationSound } from '../../ts/notificationSound'
+-import { isMobile } from 'src/ts/platform'
++import { isIOS, isMobile } from 'src/ts/platform'
+     import { processScript } from "src/ts/process/scripts";
+     import CreatorQuote from "./CreatorQuote.svelte";
+@@ -766,4 +766,6 @@
+     // Other themes: no width limit (original full-width behavior).
+     let isStandardTheme = $derived(DBState.db.theme === '')
++    // WebKit can scroll a sticky footer away inside a column-reverse scroller.
++    const dockComposer = $derived(isIOS() && !!DBState.db.fixedChatTextarea)
+     let composerWidthClass = $derived(
+         !isStandardTheme ? '' :
+@@ -976,5 +978,5 @@
+ 
+ 
+-<div class="w-full h-full relative" style={customStyle}>
++<div class="w-full h-full relative" class:flex={dockComposer} class:flex-col={dockComposer} style={customStyle}>
+     
+     {#if DBState.db.nodeOnlyScrollButtonType !== 'off' && currentChat.length > 0}
+@@ -1080,5 +1082,5 @@
+         {#snippet composerCluster()}
+             <div
+-                    class="{DBState.db.fixedChatTextarea ? 'sticky pt-2 pb-2 right-0 bottom-0 bg-bgcolor' : 'mt-2 mb-2'} w-full"
++                    class="{dockComposer ? 'shrink-0 py-2 bg-bgcolor' : DBState.db.fixedChatTextarea ? 'sticky pt-2 pb-2 right-0 bottom-0 bg-bgcolor' : 'mt-2 mb-2'} w-full"
+                     style="{DBState.db.fixedChatTextarea ? 'z-index:29;' : ''}"
+             >
+@@ -1377,5 +1379,5 @@
+              resizes, and the sticky composer inside this col-reverse scroller gets misanchored
+              (bar floats up with a gap below). PWA/standalone has no URL bar, hence unaffected. -->
+-        <div class="h-full w-full flex flex-col-reverse overflow-y-auto overscroll-y-contain relative default-chat-screen"
++        <div class="{dockComposer ? 'min-h-0 flex-1' : 'h-full'} w-full flex flex-col-reverse overflow-y-auto overscroll-y-contain relative default-chat-screen"
+             class:nodeonly-standard={DBState.db.theme === ''}
+             class:no-chat-width-wide={DBState.db.theme === '' && DBState.db.nodeOnlyStandardChatWidth === 'wide'}
+@@ -1391,5 +1393,5 @@
+             }
+             const chatTarget = e.target as HTMLElement;
+-            const chatsContainer = (DBState.db.fixedChatTextarea && chatTarget.children[1]) ? chatTarget.children[1] : chatTarget.children[0];
++            const chatsContainer = (!dockComposer && DBState.db.fixedChatTextarea && chatTarget.children[1]) ? chatTarget.children[1] : chatTarget.children[0];
+             const lastEl = chatsContainer?.firstElementChild;
+             const isAtBottom = lastEl ? lastEl.getBoundingClientRect().top <= chatTarget.getBoundingClientRect().bottom + 100 : true;
+@@ -1398,5 +1400,7 @@
+             }
+         }}>
+-            {@render composerCluster()}
++            {#if !dockComposer}
++                {@render composerCluster()}
++            {/if}
+ 
+             {#if chatPanelStore.length > 0}
+@@ -1504,4 +1508,7 @@
+ 
+         </div>
++        {#if dockComposer}
++            {@render composerCluster()}
++        {/if}
+ 
+     {/if}
