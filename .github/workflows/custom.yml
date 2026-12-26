@@ -25,7 +25,7 @@ jobs:
           tag=$(gh api repos/PocketRisu/PocketRisu/releases/latest --jq .tag_name)
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           suffix=paired1
-          if [[ "$tag" == v1.19.0 ]]; then suffix=paired3; fi
+          if [[ "$tag" == v1.19.0 ]]; then suffix=paired4; fi
           echo "suffix=$suffix" >> "$GITHUB_OUTPUT"
           if gh release view "custom-$tag-$suffix" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx paired.zip; then exit 0; fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"

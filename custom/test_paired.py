@@ -5,7 +5,7 @@ import paired as p
 archive=Path(sys.argv[1]).resolve()
 v=sys.argv[2]
 original=Path('original').resolve()
-tag='custom-v'+v+('-paired3' if v=='1.19.0' else '-paired1')
+tag='custom-v'+v+('-paired4' if v=='1.19.0' else '-paired1')
 url='https://github.com/'+p.repo+'/releases/download/'+tag+'/paired.zip'
 asset=dict(name='paired.zip',browser_download_url=url,size=archive.stat().st_size,digest='sha256:'+p.checksum(archive))
 release=dict(tag_name=tag,draft=False,prerelease=False,assets=[asset])
@@ -36,7 +36,12 @@ with tempfile.TemporaryDirectory() as t:
     base=Path(t).resolve()
     import zipfile
     with zipfile.ZipFile(archive) as z:
-        assert any(b'x-risu-thoughts' in z.read(n) for n in z.namelist() if n.startswith('dist/') and n.endswith('.js'))
+        missing = {b'x-risu-thoughts', b'loreBookScanGreeting', b'contextStartId'}
+        for name in z.namelist():
+            if name.startswith('dist/') and name.endswith('.js'):
+                script = z.read(name)
+                missing = {key for key in missing if key not in script}
+        assert not missing, missing
     p.state=base/'state'
     p.state.mkdir()
     root=base/'live'
