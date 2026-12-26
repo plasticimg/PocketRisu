@@ -36,12 +36,12 @@ with tempfile.TemporaryDirectory() as t:
     base=Path(t).resolve()
     import zipfile
     with zipfile.ZipFile(archive) as z:
-        missing = {b'x-risu-thoughts', b'loreBookScanGreeting', b'contextStartId'}
+        missing_markers = {b'x-risu-thoughts', b'loreBookScanGreeting', b'contextStartId'}
         for name in z.namelist():
             if name.startswith('dist/') and name.endswith('.js'):
                 script = z.read(name)
-                missing = {key for key in missing if key not in script}
-        assert not missing, missing
+                missing_markers = {key for key in missing_markers if key not in script}
+        assert not missing_markers, missing_markers
     p.state=base/'state'
     p.state.mkdir()
     root=base/'live'
