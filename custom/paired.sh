@@ -57,7 +57,7 @@ def check_version(v):
 
 def download(v,tmp):
     check_version(v)
-    tag='custom-v'+v+('-paired4' if v=='1.19.0' else '-paired1')
+    tag='custom-v'+v+{'1.19.0':'-paired4','1.20.1':'-paired2'}.get(v,'-paired1')
     try:
         with urlopen('https://api.github.com/repos/'+repo+'/releases/tags/'+tag,timeout=20) as r:
             release=json.load(r)
@@ -159,7 +159,7 @@ def install():
                 os.rename(str(backup),str(state/('disabled-paired-'+v+'-'+str(os.getpid()))))
                 print('Restored pre-install files')
             elif '--refresh-screen' in sys.argv:
-                require(v=='1.19.0' and marker.resolve()==marker,'Unexpected screen version or path')
+                require(v in ('1.19.0','1.20.1') and marker.resolve()==marker,'Unexpected screen version or path')
                 with tempfile.TemporaryDirectory(dir=str(state)) as tmp:
                     download(v,Path(tmp))
                     screen=Path(tmp)/'paired/dist'

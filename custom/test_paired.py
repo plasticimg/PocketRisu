@@ -5,7 +5,7 @@ import paired as p
 archive=Path(sys.argv[1]).resolve()
 v=sys.argv[2]
 original=Path('original').resolve()
-tag='custom-v'+v+('-paired4' if v=='1.19.0' else '-paired1')
+tag='custom-v'+v+{'1.19.0':'-paired4','1.20.1':'-paired2'}.get(v,'-paired1')
 url='https://github.com/'+p.repo+'/releases/download/'+tag+'/paired.zip'
 asset=dict(name='paired.zip',browser_download_url=url,size=archive.stat().st_size,digest='sha256:'+p.checksum(archive))
 release=dict(tag_name=tag,draft=False,prerelease=False,assets=[asset])
@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as t:
     base=Path(t).resolve()
     import zipfile
     with zipfile.ZipFile(archive) as z:
-        missing_markers = {b'x-risu-thoughts', b'nodeOnlyScanGreeting', b'contextStartId', b'autoTranslateNewOnly'}
+        missing_markers = {b'x-risu-thoughts', b'nodeOnlyScanGreeting', b'contextStartId', b'autoTranslateNewOnly', b'customHTMLCSS'}
         for name in z.namelist():
             if name.startswith('dist/') and name.endswith('.js'):
                 script = z.read(name)
@@ -91,11 +91,19 @@ with tempfile.TemporaryDirectory() as t:
         p.install()
         p.install()
         assert (root/'dist/.paired1').is_file()
-        if v=='1.19.0':
+        if v in ('1.19.0','1.20.1'):
+            # A screen-only refresh must preserve the installed helper and its marker.
+            installed = root/'server/node/paired.py'
+            installed.write_text('# previous helper')
+            marker = root/'dist/.paired1'
+            prev = json.loads(marker.read_text())
+            prev['paired.py'] = p.checksum(installed)
+            marker.write_text(json.dumps(prev))
             (root/'dist/index.html').write_text('old screen')
             sys.argv.append('--refresh-screen')
             p.install()
             assert (root/'dist/index.html').read_text()!='old screen'
+            assert json.loads(marker.read_text())==prev and p.checksum(installed)==prev['paired.py']
             sys.argv.pop()
         sys.argv.append('--restore')
         p.install()

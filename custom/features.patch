@@ -106,10 +106,20 @@ index 577eab29..531e91e5 100644
          const res = await fetch(`${base}/api/request-logs`)
          expect(res.status).toBe(400)
 diff --git a/src/lang/en.ts b/src/lang/en.ts
-index b26f52c5..78a1fe01 100644
+index b26f52c5..283e42be 100644
 --- a/src/lang/en.ts
 +++ b/src/lang/en.ts
-@@ -1386,6 +1386,7 @@ export const languageEnglish = {
+@@ -1338,7 +1338,8 @@ export const languageEnglish = {
+     miscTools: "Misc Tools",
+     promptConvertion: "Prompt Convertion",
+     convertionStep1: "Select all file related to the prompt (Context, Instruct and Sampler JSON is supported)",
+-    customCSS: "Custom CSS",
++    customCSS: "Custom CSS (App UI)",
++    customHTMLCSS: "Custom CSS (Custom HTML)",
+     betaMobileGUI: "Mobile GUI (Not recommended)",
+     enableScrollToActiveChar: "Enable Scroll to Active Character",
+     menu: "Menu",
+@@ -1386,6 +1387,7 @@ export const languageEnglish = {
      clearTranslationCacheSuccess: "Translation cache cleared successfully.",
      clearTranslationCacheConfirm: "This will delete all translation cache entries. This cannot be undone. Continue?",
      loading: "Loading",
@@ -117,7 +127,7 @@ index b26f52c5..78a1fe01 100644
      autoTranslateCachedOnly: "Auto-translate Cached Messages Only",
      notification: "Notification",
      permissionDenied: "Permission Denied by Your Browser or OS",
-@@ -2176,6 +2177,14 @@ export const languageEnglish = {
+@@ -2176,6 +2178,14 @@ export const languageEnglish = {
      usageLoading: "Loading...",
      usageFailedLoad: "Failed to load usage",
      usageClearConfirm: "Delete all usage statistics? This cannot be undone.",
@@ -133,9 +143,18 @@ index b26f52c5..78a1fe01 100644
  
      // Storage dashboard
 diff --git a/src/lang/help.en.ts b/src/lang/help.en.ts
-index a7480db6..80190e5e 100644
+index a7480db6..de82bec9 100644
 --- a/src/lang/help.en.ts
 +++ b/src/lang/help.en.ts
+@@ -175,7 +175,7 @@ export const helpEn = {
+             "Namespace is a unique identifier for the module. it is used to prevent conflicts between modules, and for interaction of presets, other modules and etc. if you are not sure what to put, leave it blank.",
+         moduleIntergration:
+             "You can enable modules by putting the module namespace in the module intergartion sections. if you want to enable multiple modules, you can seperate them by comma. for example, `module1,module2,module3`. this is for advanced users, who wants to vary the use of modules by presets.",
+-        customCSS: "Custom CSS for styling.",
++        customCSS: "Both stylesheets apply globally, from top to bottom. Your existing CSS stays in the first field.",
+         betaMobileGUI: "If enabled, it will use beta mobile GUI on small (less than 800px) screens. requires refresh.",
+         useLegacyMacOSCtrlHotkeys: "If enabled, stored Ctrl hotkeys use the Control key instead of Command on macOS. Leave this off for standard macOS shortcuts.",
+         enableScrollToActiveChar: "If enabled, pressing the hotkey or holding Ctrl (Command by default on macOS) while dragging a character will scroll to the currently active character. Folders will be opened automatically if closed.",
 @@ -427,7 +427,7 @@ export const helpEn = {
          fullscreen:
              "Switch the browser into fullscreen mode. On mobile, this can hide browser UI such as the address bar and give the chat more space.",
@@ -146,9 +165,18 @@ index a7480db6..80190e5e 100644
              "Start the Recently Uploaded section on the home screen collapsed. While collapsed it skips the RisuRealm fetch, speeding up initial load. You can expand it any time from the home screen.",
          showRequestStatus:
 diff --git a/src/lang/help.ko.ts b/src/lang/help.ko.ts
-index 24ba6ef7..4a2ab8ce 100644
+index 24ba6ef7..08794055 100644
 --- a/src/lang/help.ko.ts
 +++ b/src/lang/help.ko.ts
+@@ -111,7 +111,7 @@ export const helpKo = {
+         "v2Calculate": "기본 산술 연산(+, -, *, /, %, ^), 비교 연산자(<, >, <=, >=, =, !=), 논리 연산자(&&, ||, !), 괄호를 사용한 우선순위 설정, $변수명 형태의 변수 치환을 지원하는 수학 표현식을 계산합니다. 변수는 자동으로 숫자로 변환되며 유효하지 않은 경우 0으로 처리됩니다.",
+         "namespace": "네임스페이스는 모듈의 고유 식별자입니다. 모듈 간의 충돌을 방지하고 프리셋, 다른 모듈 등과의 상호 작용에 사용됩니다. 무엇을 입력해야 할지 모르면 비워두세요.",
+         "moduleIntergration": "모듈 통합 섹션에 모듈 네임스페이스를 입력하여 모듈을 활성화할 수 있습니다. 여러 모듈을 활성화하려면 쉼표로 구분하세요. 예: `module1,module2,module3`. 프리셋에 따라 모듈 사용을 다르게 하고 싶은 고급 사용자를 위한 기능입니다.",
+-        "customCSS": "스타일링을 위한 커스텀 CSS입니다.",
++        "customCSS": "두 칸의 CSS는 위에서 아래 순서로 화면 전체에 적용됩니다. 기존 CSS는 첫 번째 칸에 있습니다.",
+         "betaMobileGUI": "활성화되면 작은 화면(800px 미만)에서 베타 모바일 GUI를 사용합니다. 새로고침이 필요합니다.",
+         "useLegacyMacOSCtrlHotkeys": "활성화하면 저장된 Ctrl 단축키가 macOS에서 Command 대신 Control 키로 동작합니다. 일반적인 macOS 단축키 동작을 원하면 꺼두세요.",
+         "enableScrollToActiveChar": "활성화되면 단축키를 누르거나 캐릭터를 드래그하는 동안 Ctrl(macOS 기본값은 Command)을 누르면 현재 활성 캐릭터로 스크롤합니다. 폴더가 닫혀있으면 자동으로 열립니다.",
 @@ -127,7 +127,7 @@ export const helpKo = {
          "summarizationPrompt": "요약에 사용되는 프롬프트입니다. 비어있으면 기본 프롬프트를 사용합니다. 채팅 데이터에 대해 {{slot}}을 사용하여 ChatML 형식을 사용할 수도 있습니다. 요약 결과가 빈 줄(\\n\\n)을 기준으로 청크 단위로 분리되어 유사도 검색에 사용됩니다.",
          "translatorPrompt": "번역에 사용되는 프롬프트입니다. 비어있으면 기본 프롬프트를 사용합니다. 목적 언어에 대해 {{slot}}, 콘텐츠에 대해 {{slot::content}}, 번역자 노트에 대해 {{slot::tnote}}를 사용하여 ChatML 형식을 사용할 수도 있습니다.",
@@ -168,10 +196,20 @@ index 24ba6ef7..4a2ab8ce 100644
          "showRequestStatus": "모델 프리셋 요청 중 우상단에 진행 상태(요청 중 / 사고 중 / 응답 중 / 멈춤), 사고·응답 토큰 수, 초당 토큰 속도를 떠 있는 토스트로 표시합니다. 메모리에만 쓰며, 끄면 표시가 완전히 멈춥니다.",
          "customBackground": "채팅 배경에 사용할 커스텀 이미지입니다.",
 diff --git a/src/lang/ko.ts b/src/lang/ko.ts
-index 1756f54f..530f4209 100644
+index 1756f54f..78bcbd00 100644
 --- a/src/lang/ko.ts
 +++ b/src/lang/ko.ts
-@@ -1501,6 +1501,7 @@ export const languageKorean = {
+@@ -1451,7 +1451,8 @@ export const languageKorean = {
+   promptConvertion: "프롬프트 변환",
+   convertionStep1:
+     "프롬프트와 관련된 모든 파일을 선택하세요 (컨텍스트, 인스트럭트, 샘플러 JSON을 지원합니다)",
+-  customCSS: "커스텀 CSS",
++  customCSS: "커스텀 CSS (기본 UI)",
++  customHTMLCSS: "커스텀 CSS (커스텀 HTML)",
+   betaMobileGUI: "모바일 GUI(비권장)",
+   enableScrollToActiveChar: "활성 캐릭터로 스크롤 활성화",
+   menu: "메뉴",
+@@ -1501,6 +1502,7 @@ export const languageKorean = {
    clearTranslationCacheConfirm:
      "모든 번역 캐시 항목이 삭제됩니다. 되돌릴 수 없습니다. 계속하시겠습니까?",
    loading: "로딩중",
@@ -179,7 +217,7 @@ index 1756f54f..530f4209 100644
    autoTranslateCachedOnly: "캐시된 메시지만 자동 번역",
    notification: "알림",
    permissionDenied: "브라우저 또는 OS에 의해 권한이 거부되었습니다",
-@@ -2363,6 +2364,14 @@ export const languageKorean = {
+@@ -2363,6 +2365,14 @@ export const languageKorean = {
    usageFailedLoad: "사용량을 불러오지 못했습니다",
    usageClearConfirm:
      "사용량 통계를 모두 삭제할까요? 되돌릴 수 없습니다.",
@@ -640,6 +678,35 @@ index b01aa077..a37b9290 100644
      const source = new Set<string>()
      for (const id of sourceMessageIds) if (id) source.add(id)
  
+diff --git a/src/ts/gui/colorscheme.ts b/src/ts/gui/colorscheme.ts
+index 94621059..74df7193 100644
+--- a/src/ts/gui/colorscheme.ts
++++ b/src/ts/gui/colorscheme.ts
+@@ -4,7 +4,7 @@ import { downloadFile } from "../globalApi.svelte";
+ import { BufferToText, selectSingleFile } from "../util";
+ import { notifyError } from "../alert";
+ import { isLite } from "../lite";
+-import { CustomCSSStore, SafeModeStore } from "../stores.svelte";
++import { CustomCSSStore, CustomHTMLCSSStore, SafeModeStore } from "../stores.svelte";
+ 
+ export interface ColorScheme{
+     bgcolor: string;
+@@ -447,10 +447,7 @@ export function updateTextThemeAndCSS(){
+         }
+     }
+ 
+-    if(!get(SafeModeStore)){
+-        CustomCSSStore.set(db.customCSS ?? '')
+-    }
+-    else{
+-        CustomCSSStore.set('')
+-    }
+-}
+\ No newline at end of file
++    const safeMode = get(SafeModeStore)
++    CustomCSSStore.set(safeMode ? '' : db.customCSS ?? '')
++    CustomHTMLCSSStore.set(safeMode ? '' : db.customHTMLCSS ?? '')
++}
 diff --git a/src/ts/parser/parser.svelte.ts b/src/ts/parser/parser.svelte.ts
 index 790ad6fb..53e45208 100644
 --- a/src/ts/parser/parser.svelte.ts
@@ -653,6 +720,18 @@ index 790ad6fb..53e45208 100644
      })
      return result.replace(/<tool_call>(.+?)<\/tool_call>/gms, (full, txt:string) => {
          return `<div class="x-risu-tool-call">🛠️ ${language.toolCalled.replace('{{tool}}',txt.split('\uf100')?.[1] ?? 'unknown')}</div>\n\n`
+diff --git a/src/ts/plugins/apiV3/v3Integration.test.ts b/src/ts/plugins/apiV3/v3Integration.test.ts
+index 94d9bfa9..a5f15bb7 100644
+--- a/src/ts/plugins/apiV3/v3Integration.test.ts
++++ b/src/ts/plugins/apiV3/v3Integration.test.ts
+@@ -61,6 +61,7 @@ vi.mock('src/ts/stores.svelte', async () => {
+         PlaygroundStore: store(0),
+         HideIconStore: store(false),
+         CustomCSSStore: store(''),
++        CustomHTMLCSSStore: store(''),
+         SafeModeStore: store(false),
+         MobileSearch: store(''),
+         CharConfigSubMenu: store(0),
 diff --git a/src/ts/process/contextBoundary.test.ts b/src/ts/process/contextBoundary.test.ts
 new file mode 100644
 index 00000000..4b75c125
@@ -867,6 +946,101 @@ index 2d209541..6089b5b7 100644
  }
  
  function toQueryString(query: RequestLogQuery): string {
+diff --git a/src/ts/setting/customCSS.test.ts b/src/ts/setting/customCSS.test.ts
+new file mode 100644
+index 00000000..8e0488c4
+--- /dev/null
++++ b/src/ts/setting/customCSS.test.ts
+@@ -0,0 +1,67 @@
++import { expect, test, vi } from 'vitest'
++import { mount, tick, unmount } from 'svelte'
++import type { SettingContext } from './types'
++
++vi.mock('../process/modules', () => ({ moduleUpdate: vi.fn() }))
++vi.mock('../characters', () => ({}))
++vi.mock('@lucide/svelte', () => ({
++    Maximize2: vi.fn(), CopyIcon: vi.fn(), CheckIcon: vi.fn(), RefreshCwIcon: vi.fn(),
++}))
++vi.mock('../process/scripts', () => ({ resetScriptCache: vi.fn() }))
++vi.mock('../globalApi.svelte', () => ({ forageStorage: { realStorage: null }, saveAsset: vi.fn() }))
++vi.mock('../alert', () => ({}))
++vi.mock('../hotkey', () => ({}))
++vi.mock('../gui/highlight', () => ({ highlighter: vi.fn(), removeHighlight: vi.fn() }))
++vi.mock('src/lib/Others/Help.svelte', () => ({ default: vi.fn() }))
++vi.mock('src/lang', () => ({
++    language: { help: {}, hotkeyDesc: {} }, changeLanguage: vi.fn(),
++}))
++
++const { setDatabase, changeToThemePreset } = await import('../storage/database.svelte')
++const { DBState, SafeModeStore } = await import('../stores.svelte')
++const { updateTextThemeAndCSS } = await import('../gui/colorscheme')
++const { displayThemeSettingsItems } = await import('./displaySettingsData.svelte')
++const { default: SettingTextarea } = await import('src/lib/Setting/Wrappers/SettingTextarea.svelte')
++
++test('the two CSS editors apply independently and switch together with safe mode and presets', async () => {
++    const ui = '.app { color: red }'
++    const html = '.card { color: blue }'
++    setDatabase({ customCSS: ui, themePresets: [{ name: 'A' }, { name: 'B', customCSS: 'b{}' }] } as any)
++    const ctx = { db: DBState.db, layout: 'row' } as SettingContext
++    const target = document.createElement('div')
++    const editors = displayThemeSettingsItems
++        .filter(item => item.bindKey === 'customCSS' || item.bindKey === 'customHTMLCSS')
++        .map(item => mount(SettingTextarea, { target, props: { item, ctx } }))
++    const fields = Array.from(target.querySelectorAll('textarea'))
++    const values = () => fields.map(field => field.value)
++    const styles = () => Array.from(document.querySelectorAll('#customcss, #customhtmlcss'), el => el.textContent)
++    const edit = async (field: HTMLTextAreaElement, css: string) => {
++        field.focus()
++        field.select()
++        field.setRangeText(css)
++        field.dispatchEvent(new Event('input', { bubbles: true }))
++        await tick()
++    }
++    await tick()
++    expect(values()).toEqual([ui, ''])
++    await edit(fields[1], html)
++    expect(styles()).toEqual([ui, html])
++    await edit(fields[0], '')
++    expect(styles()).toEqual(['', html])
++    await edit(fields[0], ui)
++    SafeModeStore.set(true)
++    updateTextThemeAndCSS()
++    expect(styles()).toEqual(['', ''])
++    SafeModeStore.set(false)
++    updateTextThemeAndCSS()
++    expect(styles()).toEqual([ui, html])
++    changeToThemePreset(1)
++    await tick()
++    expect(values()).toEqual(['b{}', ''])
++    changeToThemePreset(0)
++    await tick()
++    expect(values()).toEqual([ui, html])
++    await edit(fields[1], '')
++    expect(styles()).toEqual([ui, ''])
++    for (const editor of editors) await unmount(editor)
++})
+diff --git a/src/ts/setting/displaySettingsData.svelte.ts b/src/ts/setting/displaySettingsData.svelte.ts
+index 27a0a0d2..d2877d71 100644
+--- a/src/ts/setting/displaySettingsData.svelte.ts
++++ b/src/ts/setting/displaySettingsData.svelte.ts
+@@ -71,7 +71,16 @@ export const displayThemeSettingsItems: SettingItem[] = [
+         bindKey: 'customCSS',
+         classes: 'mt-4',
+         onChange: () => updateTextThemeAndCSS(),
+-        keywords: ['custom', 'css'],
++        keywords: ['custom', 'css', 'ui'],
++    },
++    {
++        id: 'display.customHTMLCSS',
++        type: 'textarea',
++        labelKey: 'customHTMLCSS',
++        bindKey: 'customHTMLCSS',
++        classes: 'mt-4',
++        onChange: () => updateTextThemeAndCSS(),
++        keywords: ['custom', 'css', 'html'],
+     },
+     {
+         id: 'display.customCSS.warning',
 diff --git a/src/ts/setting/languageSettingsData.svelte.ts b/src/ts/setting/languageSettingsData.svelte.ts
 index a0a19ecd..70ae3a88 100644
 --- a/src/ts/setting/languageSettingsData.svelte.ts
@@ -899,10 +1073,18 @@ index a0a19ecd..70ae3a88 100644
      { id: 'adv.noWaitTrans', type: 'check', labelKey: 'noWaitForTranslate', bindKey: 'noWaitForTranslate', helpKey: 'noWaitForTranslate', classes: 'mt-4', condition: (ctx) => !!ctx.db.translator },
  
 diff --git a/src/ts/storage/database.svelte.ts b/src/ts/storage/database.svelte.ts
-index 7a1dcf9c..20f0bc39 100644
+index 7a1dcf9c..b24baf74 100644
 --- a/src/ts/storage/database.svelte.ts
 +++ b/src/ts/storage/database.svelte.ts
-@@ -1148,6 +1148,8 @@ export interface Database{
+@@ -622,6 +622,7 @@ export function setDatabase(data:Database){
+     data.falModel ??= 'fal-ai/flux/dev'
+     data.falLoraScale ??= 1
+     data.customCSS ??= ''
++    data.customHTMLCSS ??= ''
+     data.strictJsonSchema ??= true
+     data.statics ??= {
+         messages: 0,
+@@ -1148,6 +1149,8 @@ export interface Database{
      customBackground:string
      textgenWebUIStreamURL:string
      textgenWebUIBlockingURL:string
@@ -911,7 +1093,23 @@ index 7a1dcf9c..20f0bc39 100644
      autoTranslate: boolean
      fullScreen:boolean
      playMessage:boolean
-@@ -2436,6 +2438,7 @@ export interface MessageContinuationState{
+@@ -1415,6 +1418,7 @@ export interface Database{
+     falLoraScale: number
+     moduleIntergration: string
+     customCSS: string
++    customHTMLCSS: string
+     betaMobileGUI:boolean
+     jsonSchemaEnabled:boolean
+     jsonSchema:string
+@@ -2098,6 +2102,7 @@ export interface themePreset{
+     nodeOnlyStandardChatWidth?: 'standard' | 'wide' | 'full'
+     guiHTML: string
+     customCSS: string
++    customHTMLCSS?: string
+     waifuWidth: number
+     waifuWidth2: number
+     colorSchemeName: string
+@@ -2436,6 +2441,7 @@ export interface MessageContinuationState{
  }
  
  export interface MessageGenerationInfo{
@@ -919,7 +1117,31 @@ index 7a1dcf9c..20f0bc39 100644
      model?: string
      modelId?: string
      generationId?: string
-@@ -3453,6 +3456,7 @@ function normalizePromptTemplate(template: PromptItem[]|null|undefined): PromptI
+@@ -2612,6 +2618,7 @@ export const themePresetTemplate: themePreset = {
+     nodeOnlyStandardChatWidth: 'standard',
+     guiHTML: '',
+     customCSS: '',
++    customHTMLCSS: '',
+     waifuWidth: 100,
+     waifuWidth2: 100,
+     colorSchemeName: 'default',
+@@ -3001,6 +3008,7 @@ export function saveCurrentThemePreset(){
+         nodeOnlyStandardChatWidth: db.nodeOnlyStandardChatWidth,
+         guiHTML: db.guiHTML,
+         customCSS: db.customCSS,
++        customHTMLCSS: db.customHTMLCSS,
+         waifuWidth: db.waifuWidth,
+         waifuWidth2: db.waifuWidth2,
+         colorSchemeName: db.colorSchemeName,
+@@ -3069,6 +3077,7 @@ export function changeToThemePreset(id = 0, savecurrent = true){
+     db.nodeOnlyStandardChatWidth = p.nodeOnlyStandardChatWidth ?? db.nodeOnlyStandardChatWidth
+     db.guiHTML = p.guiHTML ?? db.guiHTML
+     db.customCSS = p.customCSS ?? db.customCSS
++    db.customHTMLCSS = p.customHTMLCSS ?? ''
+     db.waifuWidth = p.waifuWidth ?? db.waifuWidth
+     db.waifuWidth2 = p.waifuWidth2 ?? db.waifuWidth2
+     db.colorSchemeName = p.colorSchemeName ?? db.colorSchemeName
+@@ -3453,6 +3462,7 @@ function normalizePromptTemplate(template: PromptItem[]|null|undefined): PromptI
              case 'persona':
              case 'description':
              case 'authornote':
@@ -927,6 +1149,49 @@ index 7a1dcf9c..20f0bc39 100644
              case 'memory':{
                  if(item.role2 !== undefined && item.role2 !== null){
                      item.role2 = normalizePromptRole(item.role2) ?? 'system'
+diff --git a/src/ts/stores.svelte.ts b/src/ts/stores.svelte.ts
+index 7494384b..d0d69709 100644
+--- a/src/ts/stores.svelte.ts
++++ b/src/ts/stores.svelte.ts
+@@ -117,7 +117,9 @@ export const OpenRealmStore = writable(false)
+ export const RealmInitialOpenChar = writable<null | hubType>(null)
+ export const PlaygroundStore = writable(0)
+ export const HideIconStore = writable(false)
+-export const CustomCSSStore = writable('')
++// Separate stylesheets keep @import and unfinished rules local to each editor.
++export const CustomCSSStore = createStyleStore('customcss')
++export const CustomHTMLCSSStore = createStyleStore('customhtmlcss')
+ export const SafeModeStore = writable(false)
+ export const MobileSearch = writable('')
+ export const CharConfigSubMenu = writable(0)
+@@ -140,19 +142,14 @@ export const selIdState = $state({
+ })
+ 
+ 
+-CustomCSSStore.subscribe((css) => {
+-    console.log(css)
+-    const q = document.querySelector('#customcss')
+-    if(q){
+-        q.innerHTML = css
+-    }
+-    else{
+-        const s = document.createElement('style')
+-        s.id = 'customcss'
+-        s.innerHTML = css
+-        document.body.appendChild(s)
+-    }
+-})
++function createStyleStore(id: string) {
++    const store = writable('')
++    const style = document.createElement('style')
++    style.id = id
++    document.body.appendChild(style)
++    store.subscribe(css => { style.textContent = css })
++    return store
++}
+ 
+ export function createSimpleCharacter(char:character){
+     if(!char){
 diff --git a/src/ts/translator/translator.ts b/src/ts/translator/translator.ts
 index afee4b9f..86b96e41 100644
 --- a/src/ts/translator/translator.ts

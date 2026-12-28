@@ -26,6 +26,7 @@ jobs:
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           suffix=paired1
           if [[ "$tag" == v1.19.0 ]]; then suffix=paired4; fi
+          if [[ "$tag" == v1.20.1 ]]; then suffix=paired2; fi
           echo "suffix=$suffix" >> "$GITHUB_OUTPUT"
           if gh release view "custom-$tag-$suffix" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx paired.zip; then exit 0; fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -66,7 +67,7 @@ jobs:
             src/ts/translator/translatorLlmCache.test.ts src/ts/process/generationState.test.ts \
             src/ts/process/lorebook.test.ts src/ts/process/contextBoundary.test.ts \
             src/lib/ChatScreens/chatTranslation.svelte.test.ts src/ts/chatClone.test.ts \
-            src/ts/parser/tests/thoughts.test.ts
+            src/ts/parser/tests/thoughts.test.ts src/ts/setting/customCSS.test.ts
           pnpm exec vitest run --config vitest.config.server.ts server/node/request-logs.test.ts
           pnpm exec vite build
           mkdir ../package
