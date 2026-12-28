@@ -948,11 +948,13 @@ index 2d209541..6089b5b7 100644
  function toQueryString(query: RequestLogQuery): string {
 diff --git a/src/ts/setting/customCSS.test.ts b/src/ts/setting/customCSS.test.ts
 new file mode 100644
-index 00000000..8e0488c4
+index 00000000..55bded55
 --- /dev/null
 +++ b/src/ts/setting/customCSS.test.ts
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,111 @@
 +import { expect, test, vi } from 'vitest'
++import { readFileSync } from 'node:fs'
++import '../polyfill' // Initialize the browser Buffer before msgpackr detects it.
 +import { mount, tick, unmount } from 'svelte'
 +import type { SettingContext } from './types'
 +
@@ -962,8 +964,9 @@ index 00000000..8e0488c4
 +    Maximize2: vi.fn(), CopyIcon: vi.fn(), CheckIcon: vi.fn(), RefreshCwIcon: vi.fn(),
 +}))
 +vi.mock('../process/scripts', () => ({ resetScriptCache: vi.fn() }))
-+vi.mock('../globalApi.svelte', () => ({ forageStorage: { realStorage: null }, saveAsset: vi.fn() }))
-+vi.mock('../alert', () => ({}))
++const { downloadFile } = vi.hoisted(() => ({ downloadFile: vi.fn() }))
++vi.mock('../globalApi.svelte', () => ({ forageStorage: { realStorage: null }, saveAsset: vi.fn(), downloadFile }))
++vi.mock('../alert', () => ({ notifySuccess: vi.fn() }))
 +vi.mock('../hotkey', () => ({}))
 +vi.mock('../gui/highlight', () => ({ highlighter: vi.fn(), removeHighlight: vi.fn() }))
 +vi.mock('src/lib/Others/Help.svelte', () => ({ default: vi.fn() }))
@@ -971,7 +974,7 @@ index 00000000..8e0488c4
 +    language: { help: {}, hotkeyDesc: {} }, changeLanguage: vi.fn(),
 +}))
 +
-+const { setDatabase, changeToThemePreset } = await import('../storage/database.svelte')
++const { setDatabase, changeToThemePreset, downloadThemePreset, importThemePreset } = await import('../storage/database.svelte')
 +const { DBState, SafeModeStore } = await import('../stores.svelte')
 +const { updateTextThemeAndCSS } = await import('../gui/colorscheme')
 +const { displayThemeSettingsItems } = await import('./displaySettingsData.svelte')
@@ -1018,6 +1021,47 @@ index 00000000..8e0488c4
 +    await edit(fields[1], '')
 +    expect(styles()).toEqual([ui, ''])
 +    for (const editor of editors) await unmount(editor)
++})
++
++test.each(['json', 'risutheme'] as const)('%s exports both fields in stock CSS order without changing local CSS', async type => {
++    const ui = '/* 기본 UI */\n.app { color: red }'
++    const html = '.app { color: blue }\n.card { padding: 1em }'
++    const merged = ui + '\n\n' + html
++    const local = { customCSS: ui, customHTMLCSS: html }
++    setDatabase({ ...local } as any)
++    if (type === 'risutheme') {
++        const map = readFileSync('src/ts/rpack/rpack_map.bin')
++        vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(new Uint8Array(map)))
++    }
++    try {
++        await downloadThemePreset(0, type)
++        const [name, data] = downloadFile.mock.lastCall!
++        expect(name.endsWith('.' + type)).toBe(true)
++        if (type === 'json') {
++            const shared = JSON.parse(Buffer.from(data).toString())
++            expect(shared.customCSS).toBe(merged)
++            expect(shared).not.toHaveProperty('customHTMLCSS')
++        }
++        expect(DBState.db).toMatchObject(local)
++        expect(DBState.db.themePresets[0]).toMatchObject(local)
++        await importThemePreset({ name, data })
++        changeToThemePreset(1)
++        expect(DBState.db).toMatchObject({ customCSS: merged, customHTMLCSS: '' })
++        changeToThemePreset(0)
++        expect(DBState.db).toMatchObject(local)
++    } finally {
++        vi.restoreAllMocks()
++    }
++})
++
++test('export uses the selected preset and preserves single-field and empty CSS exactly', async () => {
++    for (const css of [{ customCSS: 'a{}\n' }, { customCSS: '', customHTMLCSS: ' b{}' }, { customCSS: '' }]) {
++        setDatabase({ customCSS: 'active{}', themePresets: [{ name: 'Active' }, { name: 'Other', ...css }] } as any)
++        await downloadThemePreset(1)
++        const shared = JSON.parse(Buffer.from(downloadFile.mock.lastCall![1]).toString())
++        expect(shared.customCSS).toBe(css.customCSS || css.customHTMLCSS || '')
++        expect(shared).not.toHaveProperty('customHTMLCSS')
++    }
 +})
 diff --git a/src/ts/setting/displaySettingsData.svelte.ts b/src/ts/setting/displaySettingsData.svelte.ts
 index 27a0a0d2..d2877d71 100644
@@ -1073,7 +1117,7 @@ index a0a19ecd..70ae3a88 100644
      { id: 'adv.noWaitTrans', type: 'check', labelKey: 'noWaitForTranslate', bindKey: 'noWaitForTranslate', helpKey: 'noWaitForTranslate', classes: 'mt-4', condition: (ctx) => !!ctx.db.translator },
  
 diff --git a/src/ts/storage/database.svelte.ts b/src/ts/storage/database.svelte.ts
-index 7a1dcf9c..b24baf74 100644
+index 7a1dcf9c..edfc8639 100644
 --- a/src/ts/storage/database.svelte.ts
 +++ b/src/ts/storage/database.svelte.ts
 @@ -622,6 +622,7 @@ export function setDatabase(data:Database){
@@ -1141,7 +1185,17 @@ index 7a1dcf9c..b24baf74 100644
      db.waifuWidth = p.waifuWidth ?? db.waifuWidth
      db.waifuWidth2 = p.waifuWidth2 ?? db.waifuWidth2
      db.colorSchemeName = p.colorSchemeName ?? db.colorSchemeName
-@@ -3453,6 +3462,7 @@ function normalizePromptTemplate(template: PromptItem[]|null|undefined): PromptI
+@@ -3127,6 +3136,9 @@ export async function downloadThemePreset(id: number, type: 'json'|'risutheme' =
+     let db = getDatabase()
+     let pres = safeStructuredClone(db.themePresets[id])
+     pres.customBackground = ''
++    // Stock PocketRisu reads only customCSS. Keep the two local editors intact.
++    pres.customCSS = [pres.customCSS, pres.customHTMLCSS].filter(Boolean).join('\n\n')
++    delete pres.customHTMLCSS
+ 
+     if(type === 'json'){
+         downloadFile(pres.name + "_theme.json", Buffer.from(JSON.stringify(pres, null, 2)))
+@@ -3453,6 +3465,7 @@ function normalizePromptTemplate(template: PromptItem[]|null|undefined): PromptI
              case 'persona':
              case 'description':
              case 'authornote':
