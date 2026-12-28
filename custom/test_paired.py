@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as t:
     base=Path(t).resolve()
     import zipfile
     with zipfile.ZipFile(archive) as z:
-        missing_markers = {b'x-risu-thoughts', b'loreBookScanGreeting', b'contextStartId'}
+        missing_markers = {b'x-risu-thoughts', b'nodeOnlyScanGreeting', b'contextStartId', b'autoTranslateNewOnly'}
         for name in z.namelist():
             if name.startswith('dist/') and name.endswith('.js'):
                 script = z.read(name)

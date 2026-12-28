@@ -1,8 +1,8 @@
 diff --git a/server/node/request-logs.cjs b/server/node/request-logs.cjs
-index 9635c4b..bd2af26 100644
+index e2a5ce3d..998bc099 100644
 --- a/server/node/request-logs.cjs
 +++ b/server/node/request-logs.cjs
-@@ -583,6 +583,67 @@ function createRequestLogs(opts = {}) {
+@@ -594,6 +594,67 @@ function createRequestLogs(opts = {}) {
              }
          });
  
@@ -71,7 +71,7 @@ index 9635c4b..bd2af26 100644
              if (!await guard(req, res)) return;
              try {
 diff --git a/server/node/request-logs.test.ts b/server/node/request-logs.test.ts
-index b5c2096..3a3af5b 100644
+index 577eab29..531e91e5 100644
 --- a/server/node/request-logs.test.ts
 +++ b/server/node/request-logs.test.ts
 @@ -459,6 +459,30 @@ describe('routes', () => {
@@ -106,15 +106,10 @@ index b5c2096..3a3af5b 100644
          const res = await fetch(`${base}/api/request-logs`)
          expect(res.status).toBe(400)
 diff --git a/src/lang/en.ts b/src/lang/en.ts
+index b26f52c5..78a1fe01 100644
 --- a/src/lang/en.ts
 +++ b/src/lang/en.ts
-@@ -542,4 +542,5 @@
-     prompt: "Prompt",
-     loreBookDepth: "Lorebook Search Depth",
-+    loreBookScanGreeting: "Scan the first message for lorebook keys",
-     loreBookToken: "Lorebook Max Tokens",
-     chatLoadInitialPages: "Initial Chat Load Count",
-@@ -1330,6 +1331,7 @@ export const languageEnglish = {
+@@ -1386,6 +1386,7 @@ export const languageEnglish = {
      clearTranslationCacheSuccess: "Translation cache cleared successfully.",
      clearTranslationCacheConfirm: "This will delete all translation cache entries. This cannot be undone. Continue?",
      loading: "Loading",
@@ -122,7 +117,7 @@ diff --git a/src/lang/en.ts b/src/lang/en.ts
      autoTranslateCachedOnly: "Auto-translate Cached Messages Only",
      notification: "Notification",
      permissionDenied: "Permission Denied by Your Browser or OS",
-@@ -2104,6 +2106,14 @@ export const languageEnglish = {
+@@ -2176,6 +2177,14 @@ export const languageEnglish = {
      usageLoading: "Loading...",
      usageFailedLoad: "Failed to load usage",
      usageClearConfirm: "Delete all usage statistics? This cannot be undone.",
@@ -137,10 +132,24 @@ diff --git a/src/lang/en.ts b/src/lang/en.ts
      usageClearAll: "Clear statistics",
  
      // Storage dashboard
+diff --git a/src/lang/help.en.ts b/src/lang/help.en.ts
+index a7480db6..80190e5e 100644
+--- a/src/lang/help.en.ts
++++ b/src/lang/help.en.ts
+@@ -427,7 +427,7 @@ export const helpEn = {
+         fullscreen:
+             "Switch the browser into fullscreen mode. On mobile, this can hide browser UI such as the address bar and give the chat more space.",
+         showMemoryLimit:
+-            "Show the current max-context limit as a visual line in the chat area. Messages above the line may not be sent to the model, so this helps show what the model can still remember.",
++            "When Hypa is off and the token budget trimmed chat history, show a line above the oldest message kept in the last request.",
+         hideRealm:
+             "Start the Recently Uploaded section on the home screen collapsed. While collapsed it skips the RisuRealm fetch, speeding up initial load. You can expand it any time from the home screen.",
+         showRequestStatus:
 diff --git a/src/lang/help.ko.ts b/src/lang/help.ko.ts
+index 24ba6ef7..4a2ab8ce 100644
 --- a/src/lang/help.ko.ts
 +++ b/src/lang/help.ko.ts
-@@ -121,7 +121,7 @@ export const helpKo = {
+@@ -127,7 +127,7 @@ export const helpKo = {
          "summarizationPrompt": "요약에 사용되는 프롬프트입니다. 비어있으면 기본 프롬프트를 사용합니다. 채팅 데이터에 대해 {{slot}}을 사용하여 ChatML 형식을 사용할 수도 있습니다. 요약 결과가 빈 줄(\\n\\n)을 기준으로 청크 단위로 분리되어 유사도 검색에 사용됩니다.",
          "translatorPrompt": "번역에 사용되는 프롬프트입니다. 비어있으면 기본 프롬프트를 사용합니다. 목적 언어에 대해 {{slot}}, 콘텐츠에 대해 {{slot::content}}, 번역자 노트에 대해 {{slot::tnote}}를 사용하여 ChatML 형식을 사용할 수도 있습니다.",
          "translateBeforeHTMLFormatting": "활성화하면 정규식 스크립트와 HTML 포맷팅 전에 텍스트를 번역합니다. 토큰이 줄어들 수 있지만 포맷이 깨질 수 있습니다.",
@@ -149,39 +158,28 @@ diff --git a/src/lang/help.ko.ts b/src/lang/help.ko.ts
          "presetChain": "비어있지 않으면 사용자가 메시지를 보낼 때마다 이 입력의 프리셋 목록에서 무작위로 프리셋이 변경 및 적용됩니다. 프리셋 목록은 쉼표로 구분해야 합니다. 예: `preset1,preset2`.",
          "legacyMediaFindings": "활성화하면 추가 검색 알고리즘을 사용하지 않고 기존 방식으로 미디어 에셋을 찾습니다.",
          "comfyWorkflow": "ComfyUI의 API 워크플로를 입력하세요. ComfyUI에서 'Workflow > Export (API)' 버튼을 눌러 API 워크플로를 가져올 수 있습니다. 워크플로 텍스트에 {{risu_prompt}}를 넣어야 하며, {{risu_prompt}}는 Risu에서 제공하는 프롬프트로 대체됩니다.",
-@@ -200,4 +200,5 @@
-         "hideRecentChats": "캐릭터를 선택하지 않았을 때 사이드바에 표시되는 최근 대화 목록을 숨깁니다.",
-         "hideDeactivatedCharacters": "비활성화된 캐릭터를 사이드바 아이콘 목록에서 흐리게 표시하는 대신 아예 숨깁니다. 캐릭터 관리와 스토리지 대시보드에는 계속 표시됩니다.",
-+        "loreBookScanGreeting": "검색 깊이 안에 있는 기본 또는 대체 퍼스트 메시지를 한 건으로 계산해 검색합니다. 비활성화한 퍼스트 메시지는 제외합니다.",
-         "loreBookDepth": "로어북 활성화 키워드를 검색할 때 거슬러 올라갈 메시지 개수입니다. 0이면 검색 안 함, 클수록 더 오래된 메시지에서도 키워드를 찾을 수 있지만 불필요한 발화가 늘어날 수 있습니다. (0-20)",
-         "loreBookToken": "한 번의 응답에서 로어북이 차지할 수 있는 최대 토큰 수입니다. 한도를 넘으면 우선순위가 낮은 항목부터 잘립니다. (0-4096)",
-@@ -250,5 +251,5 @@
+@@ -257,7 +257,7 @@ export const helpKo = {
+         "animationSpeed": "UI 애니메이션 속도 배율입니다.",
          "memoryLimitThickness": "메모리 한계선의 두께입니다.",
          "fullscreen": "브라우저 전체 화면 모드로 전환합니다. 모바일에서는 주소창 같은 OS UI를 가려 더 큰 채팅 영역을 확보할 수 있습니다.",
 -        "showMemoryLimit": "현재 max context 한도를 채팅 영역에 시각적인 선으로 표시합니다. 한계선보다 위쪽 메시지는 모델에 보내지지 않을 수 있어, 어디까지가 \"기억\"인지 확인할 때 유용합니다.",
 +        "showMemoryLimit": "하이파를 사용하지 않을 때, 토큰 한도로 대화가 잘렸다면 마지막 요청에 남은 가장 오래된 메시지 위에 선을 표시합니다.",
          "hideRealm": "홈 화면의 Recently Uploaded 섹션을 접힌 상태로 시작합니다. 접혀있는 동안은 RisuRealm을 불러오지 않아 초기 로딩이 빨라집니다. 홈 화면에서 언제든 펼칠 수 있습니다.",
          "showRequestStatus": "모델 프리셋 요청 중 우상단에 진행 상태(요청 중 / 사고 중 / 응답 중 / 멈춤), 사고·응답 토큰 수, 초당 토큰 속도를 떠 있는 토스트로 표시합니다. 메모리에만 쓰며, 끄면 표시가 완전히 멈춥니다.",
+         "customBackground": "채팅 배경에 사용할 커스텀 이미지입니다.",
 diff --git a/src/lang/ko.ts b/src/lang/ko.ts
+index 1756f54f..530f4209 100644
 --- a/src/lang/ko.ts
 +++ b/src/lang/ko.ts
-@@ -616,4 +616,5 @@
-   prompt: "프롬프트",
-   loreBookDepth: "로어북 검색 깊이",
-+  loreBookScanGreeting: "퍼스트 메시지에서도 활성화 키 검색",
-   loreBookToken: "로어북 최대 토큰",
-   chatLoadInitialPages: "채팅 초기 로딩 개수",
-@@ -1445,7 +1446,8 @@ export const languageKorean = {
+@@ -1501,6 +1501,7 @@ export const languageKorean = {
    clearTranslationCacheConfirm:
      "모든 번역 캐시 항목이 삭제됩니다. 되돌릴 수 없습니다. 계속하시겠습니까?",
    loading: "로딩중",
--  autoTranslateCachedOnly: "캐시된 메시지만 자동 번역",
 +  autoTranslateNewOnly: "켜고 나서 받은 새 답변만 자동 번역",
-+    autoTranslateCachedOnly: "캐시된 메시지만 자동 번역",
+   autoTranslateCachedOnly: "캐시된 메시지만 자동 번역",
    notification: "알림",
    permissionDenied: "브라우저 또는 OS에 의해 권한이 거부되었습니다",
-   customFlags: "커스텀 플래그",
-@@ -2290,6 +2292,14 @@ export const languageKorean = {
+@@ -2363,6 +2364,14 @@ export const languageKorean = {
    usageFailedLoad: "사용량을 불러오지 못했습니다",
    usageClearConfirm:
      "사용량 통계를 모두 삭제할까요? 되돌릴 수 없습니다.",
@@ -196,8 +194,58 @@ diff --git a/src/lang/ko.ts b/src/lang/ko.ts
    usageClearAll: "통계 삭제",
  
    // 스토리지 대시보드
+diff --git a/src/lib/ChatScreens/Chat.svelte b/src/lib/ChatScreens/Chat.svelte
+index 670eaf7e..b6ae6648 100644
+--- a/src/lib/ChatScreens/Chat.svelte
++++ b/src/lib/ChatScreens/Chat.svelte
+@@ -17,7 +17,7 @@
+     import { type Unsubscriber } from "svelte/store"
+     import { v4 as uuidv4, v4 } from 'uuid'
+     import { language } from "../../lang"
+-    import { alertClear, alertConfirm, alertConfirmMulti, alertInput, alertRequestData, alertWait, notifyInfo, notifySuccess, type AlertAction } from "../../ts/alert"
++    import { alertClear, alertConfirm, alertConfirmMulti, alertInput, alertRequestData, alertWait, notifyError, notifyInfo, notifySuccess, type AlertAction } from "../../ts/alert"
+     import { ParseMarkdown, type CbsConditions, type simpleCharacterArgument } from "../../ts/parser/parser.svelte"
+     import { getLLMCache, setLLMCache } from "../../ts/translator/translator"
+     import { getCurrentCharacter, type MessageGenerationInfo, type StreamingDisplayOptimizationMode } from "../../ts/storage/database.svelte"
+@@ -114,6 +114,10 @@
+         rawStreamingText = state.rawStreamingText
+     }
+ 
++    export function updateMemoryLimit(show: boolean) {
++        isLastMemory = show
++    }
++
+     // The reroll/swipe controls follow whichever message is currently the last
+     // real char message; updating them in place avoids remounting the message
+     // (and collapsing its height) whenever a newer message takes over.
+@@ -694,6 +698,25 @@
+ {#snippet majorIconButtonsBody(showNames:boolean)}
+     {#if !blankMessage}
+     <button class="flex items-center hover:text-primary transition-colors button-icon-copy" onclick={async ()=>{
++        if(translated && !editMode){
++            // Copy the rendered translation directly from the tap, before iOS loses user activation.
++            if(translating || retranslate){
++                notifyInfo(language.translating)
++                return
++            }
++            const text = editTranslationMode ? editTranslationText : bodyRoot?.innerText
++            if(!text?.trim()){
++                notifyInfo(language.errors.emptyText)
++                return
++            }
++            try {
++                await window.navigator.clipboard.writeText(text)
++                notifyInfo(language.copied)
++            } catch (error) {
++                notifyError(error)
++            }
++            return
++        }
+         await sleep(1)
+         const copyText = renderRawStreaming
+             ? risuChatParser(rawStreamingText, {chara: name, chatID: idx, rmVar: true, visualize: true, cbsConditions: getCbsCondition()})
 diff --git a/src/lib/ChatScreens/ChatBody.svelte b/src/lib/ChatScreens/ChatBody.svelte
-index 7cd02c4..57173c5 100644
+index de1e074b..276779c0 100644
 --- a/src/lib/ChatScreens/ChatBody.svelte
 +++ b/src/lib/ChatScreens/ChatBody.svelte
 @@ -7,7 +7,7 @@
@@ -209,39 +257,23 @@ index 7cd02c4..57173c5 100644
      import { getFileSrc, resolvePrioritizedAssetManifestNames } from "src/ts/globalApi.svelte";
      import { get } from "svelte/store";
      import { doingChat } from "src/ts/process/generationState";
-@@ -232,6 +232,13 @@
-         let lastParsedQueue = ''
-         let mode = 'notrim' as const
-         try {
-+            const chat = getCurrentChat()
-+            const message = chat?.message?.[chatID]
-+            // Never submit incomplete streaming text to the translator.
-+            if(chat?.isStreaming && chatID === chat.message.length - 1 && message?.role === 'char'){
-+                lastChatId = -2
-+                return await ParseMarkdown(data, charArg, mode, chatID, getCbsCondition())
-+            }
-             if((!isEqual(lastCharArg, charArg)) || (chatID !== lastChatId)){
-                 lastParsedQueue = ''
-                 lastCharArg = charArg
-@@ -240,8 +247,16 @@
-                 try {
+@@ -243,7 +243,14 @@
                      // The Auto Translation checkbox is hidden while Translator Language is
                      // Disabled (''), so a stale autoTranslate must not keep translating.
-+                    const newReply = DBState.db.autoTranslateNewOnly && (
-+                        !firstMessage && message?.role === 'char' &&
-+                        (message.time ?? 0) >= (DBState.db.autoTranslateSince ?? Infinity)
-+                    )
-                     if(DBState.db.autoTranslate && DBState.db.translator){
+                     if(!isStreaming && DBState.db.autoTranslate && DBState.db.translator){
 -                        if(DBState.db.autoTranslateCachedOnly && DBState.db.translatorType === 'llm'){
-+                        const cachedOnly = DBState.db.autoTranslateCachedOnly && DBState.db.translatorType === 'llm'
-+                        if(newReply || (!DBState.db.autoTranslateNewOnly && !cachedOnly)){
++                        const db = DBState.db
++                        const cachedOnly = db.autoTranslateCachedOnly && db.translatorType === 'llm'
++                        const newReply = db.autoTranslateNewOnly && !firstMessage && role === 'char'
++                            && (getCurrentChat()?.message?.[chatID]?.time ?? 0) >= (db.autoTranslateSince ?? Infinity)
++                        if(newReply || (!db.autoTranslateNewOnly && !cachedOnly)){
 +                            translateText = true
 +                        }
 +                        else if(cachedOnly){
                              const cache = DBState.db.translateBeforeHTMLFormatting
                              ? await getLLMCache(data)
                              : !DBState.db.legacyTranslation
-@@ -250,9 +265,6 @@
+@@ -252,9 +259,6 @@
                    
                              translateText = cache !== null
                          }
@@ -251,8 +283,216 @@ index 7cd02c4..57173c5 100644
                      }
  
                      const lastTranslated = translated
+diff --git a/src/lib/ChatScreens/Chats.svelte b/src/lib/ChatScreens/Chats.svelte
+index 9c914f30..a53c8af3 100644
+--- a/src/lib/ChatScreens/Chats.svelte
++++ b/src/lib/ChatScreens/Chats.svelte
+@@ -6,6 +6,7 @@
+     import { createSimpleCharacter, DBState, selectedCharID, ReloadChatPointer } from 'src/ts/stores.svelte';
+     import { chatFoldedStateMessageIndex } from 'src/ts/globalApi.svelte';
+     import { get } from 'svelte/store';
++    import { getActiveHypaV3Preset } from 'src/ts/process/memory/memoryPresets';
+     import { scrollWithinContainer } from './scrollWithin';
+     
+     const getCurrentChatRoomId = () => {
+@@ -45,6 +46,7 @@
+     let chatBody: HTMLDivElement;
+     let hashes: Set<number> = new Set();
+     type ChatInstance = {
++        updateMemoryLimit?: (show: boolean) => void
+         updateStreamingDisplay?: (state: {
+             isOptimizedStreamingMessage: boolean
+             streamingOptimizationMode: StreamingDisplayOptimizationMode
+@@ -88,6 +90,17 @@
+         totalPages: 1,
+     };
+ 
++    const contextStartId = $derived.by(() => {
++        if (!DBState.db.showMemoryLimit) return
++        const room = currentCharacter.chats?.[currentCharacter.chatPage]
++        if (!room || getActiveHypaV3Preset(DBState.db, currentCharacter, room)) return
++        // A newer reply without a cutoff supersedes any older line.
++        for (let i = messages.length - 1; i >= 0; i--) {
++            const info = messages[i].generationInfo
++            if (info) return info.contextStartId
++        }
++    })
++
+     const updateChatBody = () => {
+         if(!chatBody){
+             return
+@@ -135,6 +148,7 @@
+             const message = messages[i];
+             const messageLargePortrait = message.role === 'user' ? (userIconPortrait ?? false) : ((currentCharacter as character).largePortrait ?? false);
+             const reloadPointer = reloadPointerMap[i] ?? 0;
++            const isLastMemory = !!contextStartId && message.chatId === contextStartId
+             const isRerollTarget = i === lastRealCharIdx;
+             const isStreaming = currentChat?.isStreaming === true && i === messages.length - 1 && message.role === 'char';
+             const activeStreamingMessage = i === activeStreamingIndex && message.role === 'char';
+@@ -150,7 +164,7 @@
+                     target: b,
+                     props: {
+                         message: message.data,
+-                        isLastMemory: false,
++                        isLastMemory,
+                         idx: i,
+                         totalLength: messages.length,
+                         img: message.role === 'user' ? userImage : charImage,
+@@ -182,6 +196,7 @@
+             }
+             else{
+                 const inst = mountInstances.get(currentHash)
++                inst?.updateMemoryLimit?.(isLastMemory)
+                 inst?.updateStreamingDisplay?.({
+                     isOptimizedStreamingMessage: activeStreamingMessage,
+                     streamingOptimizationMode: performanceMode,
+diff --git a/src/lib/ChatScreens/DefaultChatScreen.svelte b/src/lib/ChatScreens/DefaultChatScreen.svelte
+index 846a2176..b9065fee 100644
+--- a/src/lib/ChatScreens/DefaultChatScreen.svelte
++++ b/src/lib/ChatScreens/DefaultChatScreen.svelte
+@@ -26,7 +26,7 @@
+     import { isExpTranslator, translate } from "../../ts/translator/translator";
+     import { alertConfirm, alertError, alertWait, notifySuccess, notifyError, notifyInfo, notifyWarning } from "../../ts/alert";
+     import { playNotificationSound } from '../../ts/notificationSound'
+-import { isMobile } from 'src/ts/platform'
++import { isIOS, isMobile } from 'src/ts/platform'
+     import { processScript } from "src/ts/process/scripts";
+     import CreatorQuote from "./CreatorQuote.svelte";
+     import { stopTTS } from "src/ts/process/tts";
+@@ -732,8 +732,7 @@ import { isMobile } from 'src/ts/platform'
+     let currentChatGenerating = $derived($generationStates.has(currentChatGenKey()))
+ 
+     async function sendChatMain(continued:boolean = false) {
+-
+-        messageInput = ''
++        // sendMain clears sent drafts. Reroll also comes here and must keep unsent text.
+         const genKey = currentChatGenKey()
+         // Mirror sendChat's per-chat guard BEFORE any side effects: a blocked
+         // send must not run the unconditional conclude below, which would tear
+@@ -862,6 +861,8 @@ import { isMobile } from 'src/ts/platform'
+     // Standard theme: composer width follows the configured chat width (matches message cards).
+     // Other themes: no width limit (original full-width behavior).
+     let isStandardTheme = $derived(DBState.db.theme === '')
++    // WebKit can scroll a sticky footer away inside a column-reverse scroller.
++    const dockComposer = $derived(isIOS() && !!DBState.db.fixedChatTextarea)
+     let composerWidthClass = $derived(
+         !isStandardTheme ? '' :
+         DBState.db.nodeOnlyStandardChatWidth === 'full' ? 'max-w-full' :
+@@ -1072,7 +1073,7 @@ import { isMobile } from 'src/ts/platform'
+ 
+ 
+ 
+-<div class="w-full h-full relative" style={customStyle}>
++<div class="w-full h-full relative" class:flex={dockComposer} class:flex-col={dockComposer} style={customStyle}>
+     
+     {#if DBState.db.nodeOnlyScrollButtonType !== 'off' && currentChat.length > 0}
+         <div
+@@ -1176,7 +1177,7 @@ import { isMobile } from 'src/ts/platform'
+     {:else}
+         {#snippet composerCluster()}
+             <div
+-                    class="{DBState.db.fixedChatTextarea ? 'sticky pt-2 pb-2 right-0 bottom-0 bg-bgcolor' : 'mt-2 mb-2'} w-full"
++                    class="{dockComposer ? 'shrink-0 py-2 bg-bgcolor' : DBState.db.fixedChatTextarea ? 'sticky pt-2 pb-2 right-0 bottom-0 bg-bgcolor' : 'mt-2 mb-2'} w-full"
+                     style="{DBState.db.fixedChatTextarea ? 'z-index:29;' : ''}"
+             >
+               <div class="mx-auto w-full {composerWidthClass} px-2">
+@@ -1451,7 +1452,7 @@ import { isMobile } from 'src/ts/platform'
+              gesture to the viewport; mobile Chrome then collapses its URL bar, the visual viewport
+              resizes, and the sticky composer inside this col-reverse scroller gets misanchored
+              (bar floats up with a gap below). PWA/standalone has no URL bar, hence unaffected. -->
+-        <div class="h-full w-full flex flex-col-reverse overflow-y-auto overscroll-y-contain relative default-chat-screen"
++        <div class="{dockComposer ? 'min-h-0 flex-1' : 'h-full'} w-full flex flex-col-reverse overflow-y-auto overscroll-y-contain relative default-chat-screen"
+             class:nodeonly-standard={DBState.db.theme === ''}
+             class:no-chat-width-wide={DBState.db.theme === '' && DBState.db.nodeOnlyStandardChatWidth === 'wide'}
+             class:no-chat-width-full={DBState.db.theme === '' && DBState.db.nodeOnlyStandardChatWidth === 'full'}
+@@ -1465,14 +1466,16 @@ import { isMobile } from 'src/ts/platform'
+                 loadPages += getAdditionalChatLoadPages(DBState.db)
+             }
+             const chatTarget = e.target as HTMLElement;
+-            const chatsContainer = (DBState.db.fixedChatTextarea && chatTarget.children[1]) ? chatTarget.children[1] : chatTarget.children[0];
++            const chatsContainer = (!dockComposer && DBState.db.fixedChatTextarea && chatTarget.children[1]) ? chatTarget.children[1] : chatTarget.children[0];
+             const lastEl = chatsContainer?.firstElementChild;
+             const isAtBottom = lastEl ? lastEl.getBoundingClientRect().top <= chatTarget.getBoundingClientRect().bottom + 100 : true;
+             if(isAtBottom){
+                 showNewMessageButton = false;
+             }
+         }}>
+-            {@render composerCluster()}
++            {#if !dockComposer}
++                {@render composerCluster()}
++            {/if}
+ 
+             {#if chatPanelStore.length > 0}
+                 <div class="mx-4 my-2 flex flex-col gap-2">
+@@ -1592,6 +1595,9 @@ import { isMobile } from 'src/ts/platform'
+             {/if}
+ 
+         </div>
++        {#if dockComposer}
++            {@render composerCluster()}
++        {/if}
+ 
+     {/if}
+ </div>
+diff --git a/src/lib/ChatScreens/chatTranslation.svelte.test.ts b/src/lib/ChatScreens/chatTranslation.svelte.test.ts
+index d80aeb06..6251d212 100644
+--- a/src/lib/ChatScreens/chatTranslation.svelte.test.ts
++++ b/src/lib/ChatScreens/chatTranslation.svelte.test.ts
+@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vitest'
+ import { mount, tick, unmount } from 'svelte'
+ import ChatBody from './ChatBody.svelte'
+ import { translateHTML, getLLMCache } from 'src/ts/translator/translator'
++import { DBState } from 'src/ts/stores.svelte'
+ 
+ vi.mock('src/ts/stores.svelte', () => ({
+     DBState: { db: { autoTranslate: true, translator: 'en', translatorType: 'llm',
+@@ -20,7 +21,9 @@ vi.mock('src/ts/parser/parser.svelte', () => ({
+ vi.mock('src/ts/util', () => ({ sleep: vi.fn() }))
+ vi.mock('src/ts/alert', () => ({ alertError: vi.fn() }))
+ vi.mock('src/ts/process/modules', () => ({}))
+-vi.mock('src/ts/storage/database.svelte', () => ({}))
++vi.mock('src/ts/storage/database.svelte', () => ({
++    getCurrentChat: () => ({ message: [{ time: 100 }] }),
++}))
+ vi.mock('src/ts/globalApi.svelte', () => ({}))
+ vi.mock('src/ts/process/generationState', () => ({ doingChat: {} }))
+ 
+@@ -52,3 +55,33 @@ test.each([false, true])('only translates the finished reply once (raw streaming
+         vi.useRealTimers()
+     }
+ })
++
++test.each([
++    { since: 100, role: 'char', firstMessage: false, cached: false, expected: true },
++    { since: 101, role: 'char', firstMessage: false, cached: false, expected: false },
++    { since: 101, role: 'char', firstMessage: false, cached: true, expected: true },
++    { since: 100, role: 'user', firstMessage: false, cached: false, expected: false },
++    { since: 100, role: 'char', firstMessage: true, cached: false, expected: false },
++])('new replies and cached translations $since $role $firstMessage $cached', async ({ since, role, firstMessage, cached, expected }) => {
++    vi.clearAllMocks()
++    vi.useFakeTimers()
++    const target = document.createElement('div')
++    DBState.db.autoTranslateNewOnly = true
++    DBState.db.autoTranslateSince = since
++    vi.mocked(getLLMCache).mockResolvedValue(cached ? 'cached' : null)
++    const view = mount(ChatBody, { target, props: { character: 'character', msgDisplay: 'done', role, firstMessage,
++        translated: false, retranslate: false, translating: false, modelShortName: '' } })
++    try {
++        await tick()
++        await vi.runAllTimersAsync()
++        await tick()
++        expect(translateHTML).toHaveBeenCalledTimes(expected ? 1 : 0)
++        expect(target.textContent).toBe(expected ? 'translated done' : 'done')
++    } finally {
++        await unmount(view)
++        delete DBState.db.autoTranslateNewOnly
++        delete DBState.db.autoTranslateSince
++        vi.mocked(getLLMCache).mockReset()
++        vi.useRealTimers()
++    }
++})
 diff --git a/src/lib/Setting/Pages/UsageStats.svelte b/src/lib/Setting/Pages/UsageStats.svelte
-index 9d3909a..5842b45 100644
+index 9d3909a7..5842b458 100644
 --- a/src/lib/Setting/Pages/UsageStats.svelte
 +++ b/src/lib/Setting/Pages/UsageStats.svelte
 @@ -7,7 +7,7 @@
@@ -352,7 +592,7 @@ index 9d3909a..5842b45 100644
              <span class="hidden sm:inline">{language.usageClearAll}</span>
          </ShButton>
 diff --git a/src/lib/UI/PromptDataItem.svelte b/src/lib/UI/PromptDataItem.svelte
-index 067797d..433cef9 100644
+index 067797d1..433cef9c 100644
 --- a/src/lib/UI/PromptDataItem.svelte
 +++ b/src/lib/UI/PromptDataItem.svelte
 @@ -262,6 +262,7 @@
@@ -385,404 +625,75 @@ index 067797d..433cef9 100644
              <span>{language.role}</span>
              <SelectInput value={promptItem.role2 ?? 'system'} onchange={(event) => {
                  if(hasPromptBlockRole(promptItem)){
-diff --git a/src/ts/process/index.svelte.ts b/src/ts/process/index.svelte.ts
---- a/src/ts/process/index.svelte.ts
-+++ b/src/ts/process/index.svelte.ts
-@@ -36,2 +36,3 @@
- import { clearPendingSend, registerPendingSend } from "./request/pendingSends";
-+import { ContextBoundary } from "./contextBoundary";
- import { writeContinuedMessage } from "./continueMessage";
-@@ -720,6 +721,11 @@ async function runSendChat(chatProcessIndex = -1,arg:{
-         }
+diff --git a/src/ts/chatClone.ts b/src/ts/chatClone.ts
+index b01aa077..a37b9290 100644
+--- a/src/ts/chatClone.ts
++++ b/src/ts/chatClone.ts
+@@ -25,6 +25,10 @@ export function reissueMessageIds(chat: Chat, sourceMessageIds: Iterable<string
+         if (message.chatId) idMap.set(message.chatId, next)
+         message.chatId = next
      }
- 
-+    function getLorebookPrompts(role?: 'user'|'bot'|'system'){
-+        if(!role) return unformated.lorebook
-+        return unformated.lorebook.map(chat => ({ ...chat, role: convertPromptRole[role] }))
++    for (const message of chat.message) {
++        const info = message.generationInfo
++        if (info?.contextStartId) info.contextStartId = idMap.get(info.contextStartId)
 +    }
-+
-     function getDescriptionPrompts(role?: 'user'|'bot'|'system'){
-         const pmt = [
-             ...safeStructuredClone(beforeDescriptionPrompts),
-@@ -780,7 +786,7 @@ async function runSendChat(chatProcessIndex = -1,arg:{
-                     break
-                 }
-                 case 'lorebook':{
--                    await tokenizeChatArray(unformated.lorebook)
-+                    await tokenizeChatArray(getLorebookPrompts(card.role2))
-                     break
-                 }
-                 case 'postEverything':{
-@@ -907,2 +913,4 @@
-     let msReseted = false
-+    const historyStart = chats.length
-+    let boundary: ContextBoundary | undefined
-     const makeMs = (currentChat:Chat) => {
-@@ -1158,2 +1166,3 @@
-         stageTimings.stage1Duration = Date.now() - stageTimings.stage1Start
-+        boundary = new ContextBoundary(chats.slice(historyStart))
-         while(currentTokens > maxContextTokens){
-@@ -1169,2 +1178,3 @@
-
-+            boundary.trim(chats[0])
-             currentTokens -= await tokenizer.tokenizeChat(chats[0])
-@@ -1265,2 +1275,3 @@
-                 if(endf && endf.role === 'system' && endf.memo === chat.memo && endf.name === chat.name){
-+                    boundary?.merge(endf, chat)
-                     formated[formated.length - 1].content += '\n\n' + chat.content
-@@ -1340,7 +1351,7 @@ async function runSendChat(chatProcessIndex = -1,arg:{
-                     break
-                 }
-                 case 'lorebook':{
--                    pushPrompts(unformated.lorebook)
-+                    pushPrompts(getLorebookPrompts(card.role2))
-                     break
-                 }
-                 case 'postEverything':{
-@@ -1511,3 +1522,5 @@
-
-+    const beforeEdit = formated
-     formated = await runLuaEditTrigger(currentChar, 'editRequest', formated)
-+    boundary?.afterEdit(beforeEdit, formated)
-
-@@ -1535,2 +1548,3 @@
-                 inputTokens -= await tokenizer.tokenizeChat(formated[pointer])
-+                boundary?.trim(formated[pointer])
-                 formated[pointer].content = ''
-@@ -1566,2 +1580,5 @@
-     }
-+
-+    const contextStartId = boundary?.firstRetained(formated)
-+    if(contextStartId) generationInfo.contextStartId = contextStartId
-
-diff --git a/src/ts/requestLog.ts b/src/ts/requestLog.ts
-index 0ae280f..bbc40da 100644
---- a/src/ts/requestLog.ts
-+++ b/src/ts/requestLog.ts
-@@ -286,9 +286,11 @@ export interface RequestLogQuery {
-     bodies?: boolean
- }
+     const source = new Set<string>()
+     for (const id of sourceMessageIds) if (id) source.add(id)
  
--async function authHeaders(): Promise<Record<string, string>> {
-+export async function authHeaders(withSession = false): Promise<Record<string, string>> {
-     const { forageStorage } = await import('./globalApi.svelte')
--    return { 'risu-auth': await forageStorage.createAuth() }
-+    const headers: Record<string, string> = { 'risu-auth': await forageStorage.createAuth() }
-+    if (withSession) headers['x-session-id'] = await forageStorage.getSessionId()
-+    return headers
- }
- 
- function toQueryString(query: RequestLogQuery): string {
-diff --git a/src/ts/setting/languageSettingsData.svelte.ts b/src/ts/setting/languageSettingsData.svelte.ts
-index a0a19ec..70ae3a8 100644
---- a/src/ts/setting/languageSettingsData.svelte.ts
-+++ b/src/ts/setting/languageSettingsData.svelte.ts
-@@ -224,10 +224,26 @@ export const languageSettingsItems: SettingItem[] = [
-         type: 'check',
-         labelKey: 'autoTranslation',
-         bindKey: 'autoTranslate',
-+        onChange: (enabled, ctx) => {
-+            if(enabled) ctx.db.autoTranslateSince = Date.now()
-+        },
-         helpKey: 'autoTranslation',
-         classes: 'mt-2',
-         condition: (ctx) => !!ctx.db.translator,
-     },
-+    {
-+        id: 'lang.autoTranslateNewOnly',
-+        type: 'check',
-+        labelKey: 'autoTranslateNewOnly',
-+        bindKey: 'autoTranslateNewOnly',
-+        onChange: (enabled, ctx) => {
-+            if(enabled){
-+                ctx.db.autoTranslateSince = Date.now()
-+            }
-+        },
-+        classes: 'mt-2',
-+        condition: (ctx) => !!ctx.db.translator,
-+    },
-     // moved from Advanced
-     { id: 'adv.noWaitTrans', type: 'check', labelKey: 'noWaitForTranslate', bindKey: 'noWaitForTranslate', helpKey: 'noWaitForTranslate', classes: 'mt-4', condition: (ctx) => !!ctx.db.translator },
- 
-diff --git a/src/ts/storage/database.svelte.ts b/src/ts/storage/database.svelte.ts
---- a/src/ts/storage/database.svelte.ts
-+++ b/src/ts/storage/database.svelte.ts
-@@ -86,4 +86,5 @@
-         data.loreBookDepth = 5
-     }
-+    data.loreBookScanGreeting ??= false
-     if(checkNullish(data.loreBookToken)){
-         data.loreBookToken = 800
-@@ -1116,4 +1117,5 @@
-     jailbreakToggle:boolean
-     loreBookDepth: number
-+    loreBookScanGreeting?: boolean
-     loreBookToken: number,
-     cipherChat: boolean,
-@@ -1138,6 +1140,8 @@ export interface Database{
-     customBackground:string
-     textgenWebUIStreamURL:string
-     textgenWebUIBlockingURL:string
-+    autoTranslateNewOnly?: boolean
-+    autoTranslateSince?: number
-     autoTranslate: boolean
-     fullScreen:boolean
-     playMessage:boolean
-@@ -1933,4 +1937,5 @@
-     tokenBudget: number
-     scanDepth:number
-+    scanGreeting?: boolean
-     recursiveScanning: boolean
-     fullWordMatching?: boolean
-@@ -2408,4 +2413,5 @@
-
- export interface MessageGenerationInfo{
-+    contextStartId?: string
-     model?: string
-     modelId?: string
-@@ -3416,6 +3422,7 @@ function normalizePromptTemplate(template: PromptItem[]|null|undefined): PromptI
-             case 'persona':
-             case 'description':
-             case 'authornote':
-+            case 'lorebook':
-             case 'memory':{
-                 if(item.role2 !== undefined && item.role2 !== null){
-                     item.role2 = normalizePromptRole(item.role2) ?? 'system'
-diff --git a/src/ts/translator/translator.ts b/src/ts/translator/translator.ts
-index 5356752..d0bfd6b 100644
---- a/src/ts/translator/translator.ts
-+++ b/src/ts/translator/translator.ts
-@@ -311,12 +311,8 @@ export async function translateHTML(html: string, reverse:boolean, charArg:simpl
-     }
-     let db = getDatabase()
-     let DoingChat = get(doingChat)
--    if(DoingChat){
--        if(isExpTranslator()){
--            if(!(db.translatorType === 'llm' && await getLLMCache(html) !== null)){
--                return html
--            }
--        }
-+    if(DoingChat && db.translatorType !== 'llm'){
-+        if(isExpTranslator()) return html
-     }
-     if(db.translatorType === 'llm'){
-         const tr = db.translator || 'en'
-diff --git a/src/ts/translator/translatorLlmCache.test.ts b/src/ts/translator/translatorLlmCache.test.ts
-index bcc3bf0..fd5d251 100644
---- a/src/ts/translator/translatorLlmCache.test.ts
-+++ b/src/ts/translator/translatorLlmCache.test.ts
-@@ -15,7 +15,7 @@ vi.mock('../storage/database.svelte', () => ({
- }))
- vi.mock('../globalApi.svelte', () => ({ globalFetch: vi.fn() }))
- vi.mock('../alert', () => ({ notifyError: vi.fn() }))
--vi.mock('../process/index.svelte', () => ({ doingChat: { subscribe: (fn: (v: boolean) => void) => { fn(false); return () => {} } } }))
-+vi.mock('../process/index.svelte', () => ({ doingChat: { subscribe: (fn: (v: boolean) => void) => { fn(true); return () => {} } } }))
- vi.mock('../parser/parser.svelte', () => ({ applyMarkdownToNode: vi.fn(), risuChatParser: (t: string) => t }))
- vi.mock('../stores.svelte', () => ({ selectedCharID: { subscribe: (fn: (v: number) => void) => { fn(0); return () => {} } } }))
- vi.mock('../process/modules', () => ({ getModuleRegexScripts: () => [] }))
-@@ -94,3 +94,11 @@ describe('LLM translation cache', () => {
-         expect(requestChatData).toHaveBeenCalledTimes(1)
-     })
- })
-+
-+it('dispatches an auxiliary LLM translation during main generation', async () => {
-+    const t = await load()
-+    requestChatData.mockClear()
-+    requestChatData.mockResolvedValueOnce({ type: 'success', result: 'translated' })
-+    await t.translateHTML('concurrent test', false, '', 2)
-+    expect(requestChatData).toHaveBeenCalledTimes(1)
-+})
 diff --git a/src/ts/parser/parser.svelte.ts b/src/ts/parser/parser.svelte.ts
+index 790ad6fb..53e45208 100644
 --- a/src/ts/parser/parser.svelte.ts
 +++ b/src/ts/parser/parser.svelte.ts
-@@ -1024,7 +1024,7 @@
-                 j++
-             }
-             if (depth === 0) {
--                result += `<details><summary>${language.cot}</summary>${data.substring(i + 10, j - 1)}</details>`
-+                result += `<details class="x-risu-thoughts"><summary>${language.cot}</summary>${data.substring(i + 10, j - 1)}</details>`
-                 i = j + 10
-                 continue
-             }
-diff --git a/src/lib/ChatScreens/DefaultChatScreen.svelte b/src/lib/ChatScreens/DefaultChatScreen.svelte
---- a/src/lib/ChatScreens/DefaultChatScreen.svelte
-+++ b/src/lib/ChatScreens/DefaultChatScreen.svelte
-@@ -24,5 +24,5 @@
-     import { alertConfirm, alertError, alertWait, notifySuccess, notifyError, notifyInfo, notifyWarning } from "../../ts/alert";
-     import { playNotificationSound } from '../../ts/notificationSound'
--import { isMobile } from 'src/ts/platform'
-+import { isIOS, isMobile } from 'src/ts/platform'
-     import { processScript } from "src/ts/process/scripts";
-     import CreatorQuote from "./CreatorQuote.svelte";
-@@ -637,4 +637,3 @@
-     async function sendChatMain(continued:boolean = false) {
--
--        messageInput = ''
-+        // sendMain clears sent drafts. Reroll also comes here and must keep unsent text.
-         const genKey = currentChatGenKey()
-@@ -766,4 +765,6 @@
-     // Other themes: no width limit (original full-width behavior).
-     let isStandardTheme = $derived(DBState.db.theme === '')
-+    // WebKit can scroll a sticky footer away inside a column-reverse scroller.
-+    const dockComposer = $derived(isIOS() && !!DBState.db.fixedChatTextarea)
-     let composerWidthClass = $derived(
-         !isStandardTheme ? '' :
-@@ -976,5 +977,5 @@
+@@ -1064,7 +1064,7 @@ export interface simpleCharacterArgument{
  
- 
--<div class="w-full h-full relative" style={customStyle}>
-+<div class="w-full h-full relative" class:flex={dockComposer} class:flex-col={dockComposer} style={customStyle}>
-     
-     {#if DBState.db.nodeOnlyScrollButtonType !== 'off' && currentChat.length > 0}
-@@ -1080,5 +1081,5 @@
-         {#snippet composerCluster()}
-             <div
--                    class="{DBState.db.fixedChatTextarea ? 'sticky pt-2 pb-2 right-0 bottom-0 bg-bgcolor' : 'mt-2 mb-2'} w-full"
-+                    class="{dockComposer ? 'shrink-0 py-2 bg-bgcolor' : DBState.db.fixedChatTextarea ? 'sticky pt-2 pb-2 right-0 bottom-0 bg-bgcolor' : 'mt-2 mb-2'} w-full"
-                     style="{DBState.db.fixedChatTextarea ? 'z-index:29;' : ''}"
-             >
-@@ -1377,5 +1378,5 @@
-              resizes, and the sticky composer inside this col-reverse scroller gets misanchored
-              (bar floats up with a gap below). PWA/standalone has no URL bar, hence unaffected. -->
--        <div class="h-full w-full flex flex-col-reverse overflow-y-auto overscroll-y-contain relative default-chat-screen"
-+        <div class="{dockComposer ? 'min-h-0 flex-1' : 'h-full'} w-full flex flex-col-reverse overflow-y-auto overscroll-y-contain relative default-chat-screen"
-             class:nodeonly-standard={DBState.db.theme === ''}
-             class:no-chat-width-wide={DBState.db.theme === '' && DBState.db.nodeOnlyStandardChatWidth === 'wide'}
-@@ -1391,5 +1392,5 @@
-             }
-             const chatTarget = e.target as HTMLElement;
--            const chatsContainer = (DBState.db.fixedChatTextarea && chatTarget.children[1]) ? chatTarget.children[1] : chatTarget.children[0];
-+            const chatsContainer = (!dockComposer && DBState.db.fixedChatTextarea && chatTarget.children[1]) ? chatTarget.children[1] : chatTarget.children[0];
-             const lastEl = chatsContainer?.firstElementChild;
-             const isAtBottom = lastEl ? lastEl.getBoundingClientRect().top <= chatTarget.getBoundingClientRect().bottom + 100 : true;
-@@ -1398,5 +1399,7 @@
-             }
-         }}>
--            {@render composerCluster()}
-+            {#if !dockComposer}
-+                {@render composerCluster()}
-+            {/if}
- 
-             {#if chatPanelStore.length > 0}
-@@ -1504,4 +1507,7 @@
- 
-         </div>
-+        {#if dockComposer}
-+            {@render composerCluster()}
-+        {/if}
- 
-     {/if}
-diff --git a/src/lib/ChatScreens/Chat.svelte b/src/lib/ChatScreens/Chat.svelte
---- a/src/lib/ChatScreens/Chat.svelte
-+++ b/src/lib/ChatScreens/Chat.svelte
-@@ -19,3 +19,3 @@
-     import { language } from "../../lang"
--    import { alertClear, alertConfirm, alertConfirmMulti, alertInput, alertRequestData, alertWait, notifyInfo, notifySuccess, type AlertAction } from "../../ts/alert"
-+    import { alertClear, alertConfirm, alertConfirmMulti, alertInput, alertRequestData, alertWait, notifyError, notifyInfo, notifySuccess, type AlertAction } from "../../ts/alert"
-     import { ParseMarkdown, type CbsConditions, type simpleCharacterArgument } from "../../ts/parser/parser.svelte"
-@@ -111,4 +111,8 @@
-         streamingOptimizationMode = state.streamingOptimizationMode
-         rawStreamingText = state.rawStreamingText
-+    }
+ function parseThoughtsAndTools(data:string){
+     const result = replaceThoughtBlocks(data, (content) => {
+-        return `<details><summary>${language.cot}</summary>${content}</details>`
++        return `<details class="x-risu-thoughts"><summary>${language.cot}</summary>${content}</details>`
+     })
+     return result.replace(/<tool_call>(.+?)<\/tool_call>/gms, (full, txt:string) => {
+         return `<div class="x-risu-tool-call">🛠️ ${language.toolCalled.replace('{{tool}}',txt.split('\uf100')?.[1] ?? 'unknown')}</div>\n\n`
+diff --git a/src/ts/process/contextBoundary.test.ts b/src/ts/process/contextBoundary.test.ts
+new file mode 100644
+index 00000000..4b75c125
+--- /dev/null
++++ b/src/ts/process/contextBoundary.test.ts
+@@ -0,0 +1,32 @@
++import { expect, it } from 'vitest'
++import { ContextBoundary } from './contextBoundary'
++import type { OpenAIChat } from './index.svelte'
 +
-+    export function updateMemoryLimit(show: boolean) {
-+        isLastMemory = show
-     }
-
-@@ -682,2 +686,21 @@
-     <button class="flex items-center hover:text-primary transition-colors button-icon-copy" onclick={async ()=>{
-+        if(translated && !editMode){
-+            // Copy the rendered translation directly from the tap, before iOS loses user activation.
-+            if(translating || retranslate){
-+                notifyInfo(language.translating)
-+                return
-+            }
-+            const text = editTranslationMode ? editTranslationText : bodyRoot?.innerText
-+            if(!text?.trim()){
-+                notifyInfo(language.errors.emptyText)
-+                return
-+            }
-+            try {
-+                await window.navigator.clipboard.writeText(text)
-+                notifyInfo(language.copied)
-+            } catch (error) {
-+                notifyError(error)
-+            }
-+            return
-+        }
-         await sleep(1)
-diff --git a/src/ts/setting/advancedSettingsData.ts b/src/ts/setting/advancedSettingsData.ts
---- a/src/ts/setting/advancedSettingsData.ts
-+++ b/src/ts/setting/advancedSettingsData.ts
-@@ -17,4 +17,8 @@
-         options: { min: 0, max: 20 },
-         classes: 'mt-4'
-+    },
-+    {
-+        id: 'adv.lbGreeting', type: 'check', labelKey: 'loreBookScanGreeting',
-+        bindKey: 'loreBookScanGreeting', helpKey: 'loreBookScanGreeting'
-     },
-     {
-diff --git a/src/lib/SideBars/LoreBook/LoreBookSetting.svelte b/src/lib/SideBars/LoreBook/LoreBookSetting.svelte
---- a/src/lib/SideBars/LoreBook/LoreBookSetting.svelte
-+++ b/src/lib/SideBars/LoreBook/LoreBookSetting.svelte
-@@ -92,4 +92,11 @@
-             <Check bind:check={DBState.db.characters[$selectedCharID].loreSettings.fullWordMatching} name={language.fullWordMatching}/>
-         </div>
-+        <div class="flex items-center mt-4">
-+            <Check check={DBState.db.characters[$selectedCharID].loreSettings.scanGreeting ?? DBState.db.loreBookScanGreeting ?? false}
-+                onChange={(checked) => {
-+                    const settings = DBState.db.characters[$selectedCharID].loreSettings
-+                    if(settings) settings.scanGreeting = checked
-+                }} name={language.loreBookScanGreeting}/>
-+        </div>
-         <span class="text-textcolor mt-4 mb-2">{language.loreBookDepth}</span>
-         <NumberInput min={0} max={20} bind:value={DBState.db.characters[$selectedCharID].loreSettings.scanDepth} />
-diff --git a/src/lang/help.en.ts b/src/lang/help.en.ts
---- a/src/lang/help.en.ts
-+++ b/src/lang/help.en.ts
-@@ -326,4 +326,5 @@
-         hideRecentChats: "Hide the recent-chats list shown in the sidebar while no character is selected.",
-         hideDeactivatedCharacters: "Remove deactivated characters from the sidebar rail instead of showing them dimmed. They stay listed in the character manager and the storage dashboard.",
-+        loreBookScanGreeting: "Count the selected greeting as one message when it falls within the scan depth. Disabled greetings are skipped.",
-         loreBookDepth:
-             "Number of previous messages to scan for lorebook activation keywords. `0` disables scanning; higher values can find older keywords but may activate unnecessary lore. (0-20)",
-@@ -410,5 +411,5 @@
-             "Switch the browser into fullscreen mode. On mobile, this can hide browser UI such as the address bar and give the chat more space.",
-         showMemoryLimit:
--            "Show the current max-context limit as a visual line in the chat area. Messages above the line may not be sent to the model, so this helps show what the model can still remember.",
-+            "When Hypa is off and the token budget trimmed chat history, show a line above the oldest message kept in the last request.",
-         hideRealm:
-             "Start the Recently Uploaded section on the home screen collapsed. While collapsed it skips the RisuRealm fetch, speeding up initial load. You can expand it any time from the home screen.",
-diff --git a/src/ts/process/lorebook.svelte.ts b/src/ts/process/lorebook.svelte.ts
---- a/src/ts/process/lorebook.svelte.ts
-+++ b/src/ts/process/lorebook.svelte.ts
-@@ -111,5 +111,11 @@
-     const moduleLorebook = getModuleLorebooks()
-     const fullLore = safeStructuredClone(characterLore.concat(chatLore).concat(moduleLorebook))
--    const currentChat = char.chats[page].message
-+    const room = char.chats[page]
-+    const currentChat = room.message
-+    const scanGreeting = char.loreSettings?.scanGreeting ?? DBState.db.loreBookScanGreeting
-+    const fm = room.fmIndex ?? -1
-+    const greeting = scanGreeting && !room.firstMessageDisabled
-+        ? (fm === -1 ? char.firstMessage : char.alternateGreetings?.[fm])
-+        : undefined
-     const loreDepth = char.loreSettings?.scanDepth ?? DBState.db.loreBookDepth
-     const loreToken = char.loreSettings?.tokenBudget ?? DBState.db.loreBookToken
-@@ -136,5 +142,9 @@
-         dontSearchWhenRecursive: boolean
-     }) => {
--        const sliced = messages.slice(messages.length - arg.searchDepth,messages.length)
-+        const sliced = messages.slice(Math.max(0, messages.length - arg.searchDepth))
-+        // Only the keyword search sees the greeting. Keep turn counts and the stored chat unchanged.
-+        if(greeting && arg.searchDepth > messages.length && !messages.some(m => m.disabled === 'allBefore')){
-+            sliced.unshift({ role: 'char', data: greeting })
-+        }
-         const newKeys = []
-         for (const key of arg.keys) {
++function history(): OpenAIChat[] {
++    return ['a', 'b', 'c'].map(memo => ({ role: 'user', content: memo, memo }))
++}
++
++it('follows both token passes and hides the line without a retained cutoff', () => {
++    const parts = history()
++    const boundary = new ContextBoundary(parts)
++    expect(boundary.firstRetained(parts)).toBeUndefined()
++    boundary.trim(parts[0])
++    expect(boundary.firstRetained(parts.slice(1))).toBe('b')
++    boundary.trim(parts[1])
++    expect(boundary.firstRetained(parts.slice(2))).toBe('c')
++    expect(boundary.firstRetained([])).toBeUndefined()
++})
++
++it('keeps the first source of merged system messages after a Lua round trip', () => {
++    const [a, b, c] = history()
++    const boundary = new ContextBoundary([a, b, c])
++    boundary.trim(a)
++    delete b.memo
++    delete c.memo
++    const merged: OpenAIChat = { role: 'system', content: 'b\n\nc' }
++    boundary.merge(merged, b)
++    boundary.merge(merged, c)
++    const edited = structuredClone([merged])
++    boundary.afterEdit([merged], edited)
++    expect(boundary.firstRetained(edited)).toBe('b')
++})
 diff --git a/src/ts/process/contextBoundary.ts b/src/ts/process/contextBoundary.ts
 new file mode 100644
+index 00000000..823052ac
 --- /dev/null
 +++ b/src/ts/process/contextBoundary.ts
 @@ -0,0 +1,49 @@
@@ -835,53 +746,228 @@ new file mode 100644
 +        return this.removed < first ? this.ids[first] : undefined
 +    }
 +}
-diff --git a/src/ts/chatClone.ts b/src/ts/chatClone.ts
---- a/src/ts/chatClone.ts
-+++ b/src/ts/chatClone.ts
-@@ -25,4 +25,8 @@
-         if (message.chatId) idMap.set(message.chatId, next)
-         message.chatId = next
-+    }
-+    for (const message of chat.message) {
-+        const info = message.generationInfo
-+        if (info?.contextStartId) info.contextStartId = idMap.get(info.contextStartId)
+diff --git a/src/ts/process/index.svelte.ts b/src/ts/process/index.svelte.ts
+index 15e783f8..710cbc7b 100644
+--- a/src/ts/process/index.svelte.ts
++++ b/src/ts/process/index.svelte.ts
+@@ -37,6 +37,7 @@ import { getSendTarget, saveSendTargetIfHidden } from "./sendTarget";
+ import { pluginV2 } from "../plugins/plugins.svelte";
+ import { abortGeneration, chatGenKey, chatProcessStage, endGeneration, isChatGenerating, onDatabaseRebased, registerAbort, setGenerationStage, startGeneration } from "./generationState";
+ import { clearPendingSend, registerPendingSend } from "./request/pendingSends";
++import { ContextBoundary } from "./contextBoundary";
+ import { writeContinuedMessage } from "./continueMessage";
+ 
+ export interface OpenAIChat{
+@@ -730,6 +731,11 @@ async function runSendChat(chatProcessIndex = -1,arg:{
+         }
      }
-     const source = new Set<string>()
-diff --git a/src/lib/ChatScreens/Chats.svelte b/src/lib/ChatScreens/Chats.svelte
---- a/src/lib/ChatScreens/Chats.svelte
-+++ b/src/lib/ChatScreens/Chats.svelte
-@@ -8,2 +8,3 @@
-     import { get } from 'svelte/store';
-+    import { getActiveHypaV3Preset } from 'src/ts/process/memory/memoryPresets';
-     import { scrollWithinContainer } from './scrollWithin';
-@@ -47,2 +48,3 @@
-     type ChatInstance = {
-+        updateMemoryLimit?: (show: boolean) => void
-         updateStreamingDisplay?: (state: {
-@@ -89,2 +91,13 @@
-     };
+ 
++    function getLorebookPrompts(role?: 'user'|'bot'|'system'){
++        if(!role) return unformated.lorebook
++        return unformated.lorebook.map(chat => ({ ...chat, role: convertPromptRole[role] }))
++    }
 +
-+    const contextStartId = $derived.by(() => {
-+        if (!DBState.db.showMemoryLimit) return
-+        const room = currentCharacter.chats?.[currentCharacter.chatPage]
-+        if (!room || getActiveHypaV3Preset(DBState.db, currentCharacter, room)) return
-+        // A newer reply without a cutoff supersedes any older line.
-+        for (let i = messages.length - 1; i >= 0; i--) {
-+            const info = messages[i].generationInfo
-+            if (info) return info.contextStartId
-+        }
-+    })
-
-@@ -137,2 +150,3 @@
-             const reloadPointer = reloadPointerMap[i] ?? 0;
-+            const isLastMemory = !!contextStartId && message.chatId === contextStartId
-             const isRerollTarget = i === lastRealCharIdx;
-@@ -151,3 +165,3 @@
-                         message: message.data,
--                        isLastMemory: false,
-+                        isLastMemory,
-                         idx: i,
-@@ -182,2 +196,3 @@
-                 const inst = mountInstances.get(currentHash)
-+                inst?.updateMemoryLimit?.(isLastMemory)
-                 inst?.updateStreamingDisplay?.({
+     function getDescriptionPrompts(role?: 'user'|'bot'|'system'){
+         const beforePrompts = safeStructuredClone(beforeDescriptionPrompts)
+         const afterPrompts = safeStructuredClone(afterDescriptionPrompts)
+@@ -796,7 +802,7 @@ async function runSendChat(chatProcessIndex = -1,arg:{
+                     break
+                 }
+                 case 'lorebook':{
+-                    await tokenizeChatArray(unformated.lorebook)
++                    await tokenizeChatArray(getLorebookPrompts(card.role2))
+                     break
+                 }
+                 case 'postEverything':{
+@@ -921,6 +927,8 @@ async function runSendChat(chatProcessIndex = -1,arg:{
+ 
+     
+     let msReseted = false
++    const historyStart = chats.length
++    let boundary: ContextBoundary | undefined
+     const makeMs = (currentChat:Chat) => {
+         let mss:Message[] = []
+         msReseted = false
+@@ -1177,6 +1185,7 @@ async function runSendChat(chatProcessIndex = -1,arg:{
+     }
+     else{
+         stageTimings.stage1Duration = Date.now() - stageTimings.stage1Start
++        boundary = new ContextBoundary(chats.slice(historyStart))
+         while(currentTokens > maxContextTokens){
+             if(chats.length <= 1){
+                 // Spell out the budget: most reports of this error are a stray
+@@ -1188,6 +1197,7 @@ async function runSendChat(chatProcessIndex = -1,arg:{
+                 return false
+             }
+ 
++            boundary.trim(chats[0])
+             currentTokens -= await tokenizer.tokenizeChat(chats[0])
+             chats.splice(0, 1)
+         }
+@@ -1305,6 +1315,7 @@ async function runSendChat(chatProcessIndex = -1,arg:{
+             if(chat.role === 'system'){
+                 const endf = formated.at(-1)
+                 if(endf && endf.role === 'system' && endf.memo === chat.memo && endf.name === chat.name){
++                    boundary?.merge(endf, chat)
+                     formated[formated.length - 1].content += '\n\n' + chat.content
+                     // a chat pushed before may already hold merged blocks, so copy its parts instead of tagging it as one block
+                     const knownParts = sourcePartsByChat.get(chat)
+@@ -1387,7 +1398,7 @@ async function runSendChat(chatProcessIndex = -1,arg:{
+                     break
+                 }
+                 case 'lorebook':{
+-                    pushPrompts(unformated.lorebook, 'lorebook')
++                    pushPrompts(getLorebookPrompts(card.role2), 'lorebook')
+                     break
+                 }
+                 case 'postEverything':{
+@@ -1559,7 +1570,9 @@ async function runSendChat(chatProcessIndex = -1,arg:{
+     }
+ 
+     const formatedBeforeEdit = formated.map((v) => ({role: v.role, content: v.content}))
++    const beforeEdit = formated
+     formated = await runLuaEditTrigger(currentChar, 'editRequest', formated)
++    boundary?.afterEdit(beforeEdit, formated)
+     formatedSources = matchSourcesAfterEdit(formatedBeforeEdit, formatedSources, formated)
+ 
+     if(DBState.db.promptInfoInsideChat && DBState.db.promptTextInfoInsideChat){
+@@ -1589,6 +1602,7 @@ async function runSendChat(chatProcessIndex = -1,arg:{
+                 const removedTokens = chatTokenCounts[pointer]
+                 inputTokens -= removedTokens
+                 chatTokenCounts[pointer] -= removedTokens
++                boundary?.trim(formated[pointer])
+                 formated[pointer].content = ''
+             }
+             pointer++
+@@ -1622,6 +1636,9 @@ async function runSendChat(chatProcessIndex = -1,arg:{
+         }
+     }
+ 
++    const contextStartId = boundary?.firstRetained(formated)
++    if(contextStartId) generationInfo.contextStartId = contextStartId
++
+     // Continue writes into the previous reply: stamp it with THIS
+     // generation's id and starting text up front so recovery can apply the
+     // suffix exactly once instead of dropping the prefix or duplicating it.
+diff --git a/src/ts/requestLog.ts b/src/ts/requestLog.ts
+index 2d209541..6089b5b7 100644
+--- a/src/ts/requestLog.ts
++++ b/src/ts/requestLog.ts
+@@ -286,9 +286,11 @@ export interface RequestLogQuery {
+     bodies?: boolean
+ }
+ 
+-async function authHeaders(): Promise<Record<string, string>> {
++export async function authHeaders(withSession = false): Promise<Record<string, string>> {
+     const { forageStorage } = await import('./globalApi.svelte')
+-    return { 'risu-auth': await forageStorage.createAuth() }
++    const headers: Record<string, string> = { 'risu-auth': await forageStorage.createAuth() }
++    if (withSession) headers['x-session-id'] = await forageStorage.getSessionId()
++    return headers
+ }
+ 
+ function toQueryString(query: RequestLogQuery): string {
+diff --git a/src/ts/setting/languageSettingsData.svelte.ts b/src/ts/setting/languageSettingsData.svelte.ts
+index a0a19ecd..70ae3a88 100644
+--- a/src/ts/setting/languageSettingsData.svelte.ts
++++ b/src/ts/setting/languageSettingsData.svelte.ts
+@@ -224,10 +224,26 @@ export const languageSettingsItems: SettingItem[] = [
+         type: 'check',
+         labelKey: 'autoTranslation',
+         bindKey: 'autoTranslate',
++        onChange: (enabled, ctx) => {
++            if(enabled) ctx.db.autoTranslateSince = Date.now()
++        },
+         helpKey: 'autoTranslation',
+         classes: 'mt-2',
+         condition: (ctx) => !!ctx.db.translator,
+     },
++    {
++        id: 'lang.autoTranslateNewOnly',
++        type: 'check',
++        labelKey: 'autoTranslateNewOnly',
++        bindKey: 'autoTranslateNewOnly',
++        onChange: (enabled, ctx) => {
++            if(enabled){
++                ctx.db.autoTranslateSince = Date.now()
++            }
++        },
++        classes: 'mt-2',
++        condition: (ctx) => !!ctx.db.translator,
++    },
+     // moved from Advanced
+     { id: 'adv.noWaitTrans', type: 'check', labelKey: 'noWaitForTranslate', bindKey: 'noWaitForTranslate', helpKey: 'noWaitForTranslate', classes: 'mt-4', condition: (ctx) => !!ctx.db.translator },
+ 
+diff --git a/src/ts/storage/database.svelte.ts b/src/ts/storage/database.svelte.ts
+index 7a1dcf9c..20f0bc39 100644
+--- a/src/ts/storage/database.svelte.ts
++++ b/src/ts/storage/database.svelte.ts
+@@ -1148,6 +1148,8 @@ export interface Database{
+     customBackground:string
+     textgenWebUIStreamURL:string
+     textgenWebUIBlockingURL:string
++    autoTranslateNewOnly?: boolean
++    autoTranslateSince?: number
+     autoTranslate: boolean
+     fullScreen:boolean
+     playMessage:boolean
+@@ -2436,6 +2438,7 @@ export interface MessageContinuationState{
+ }
+ 
+ export interface MessageGenerationInfo{
++    contextStartId?: string
+     model?: string
+     modelId?: string
+     generationId?: string
+@@ -3453,6 +3456,7 @@ function normalizePromptTemplate(template: PromptItem[]|null|undefined): PromptI
+             case 'persona':
+             case 'description':
+             case 'authornote':
++            case 'lorebook':
+             case 'memory':{
+                 if(item.role2 !== undefined && item.role2 !== null){
+                     item.role2 = normalizePromptRole(item.role2) ?? 'system'
+diff --git a/src/ts/translator/translator.ts b/src/ts/translator/translator.ts
+index afee4b9f..86b96e41 100644
+--- a/src/ts/translator/translator.ts
++++ b/src/ts/translator/translator.ts
+@@ -311,12 +311,8 @@ export async function translateHTML(html: string, reverse:boolean, charArg:simpl
+     }
+     let db = getDatabase()
+     let DoingChat = get(doingChat)
+-    if(DoingChat){
+-        if(isExpTranslator()){
+-            if(!(db.translatorType === 'llm' && await getLLMCache(html) !== null)){
+-                return html
+-            }
+-        }
++    if(DoingChat && db.translatorType !== 'llm'){
++        if(isExpTranslator()) return html
+     }
+     if(db.translatorType === 'llm'){
+         const tr = db.translator || 'en'
+diff --git a/src/ts/translator/translatorLlmCache.test.ts b/src/ts/translator/translatorLlmCache.test.ts
+index bcc3bf08..fd5d2514 100644
+--- a/src/ts/translator/translatorLlmCache.test.ts
++++ b/src/ts/translator/translatorLlmCache.test.ts
+@@ -15,7 +15,7 @@ vi.mock('../storage/database.svelte', () => ({
+ }))
+ vi.mock('../globalApi.svelte', () => ({ globalFetch: vi.fn() }))
+ vi.mock('../alert', () => ({ notifyError: vi.fn() }))
+-vi.mock('../process/index.svelte', () => ({ doingChat: { subscribe: (fn: (v: boolean) => void) => { fn(false); return () => {} } } }))
++vi.mock('../process/index.svelte', () => ({ doingChat: { subscribe: (fn: (v: boolean) => void) => { fn(true); return () => {} } } }))
+ vi.mock('../parser/parser.svelte', () => ({ applyMarkdownToNode: vi.fn(), risuChatParser: (t: string) => t }))
+ vi.mock('../stores.svelte', () => ({ selectedCharID: { subscribe: (fn: (v: number) => void) => { fn(0); return () => {} } } }))
+ vi.mock('../process/modules', () => ({ getModuleRegexScripts: () => [] }))
+@@ -94,3 +94,11 @@ describe('LLM translation cache', () => {
+         expect(requestChatData).toHaveBeenCalledTimes(1)
+     })
+ })
++
++it('dispatches an auxiliary LLM translation during main generation', async () => {
++    const t = await load()
++    requestChatData.mockClear()
++    requestChatData.mockResolvedValueOnce({ type: 'success', result: 'translated' })
++    await t.translateHTML('concurrent test', false, '', 2)
++    expect(requestChatData).toHaveBeenCalledTimes(1)
++})

@@ -62,7 +62,11 @@ jobs:
       - working-directory: official
         run: |
           pnpm install --frozen-lockfile
-          pnpm exec vitest run src/ts/translator/translatorLlmCache.test.ts src/ts/process/generationState.test.ts
+          pnpm exec vitest run --testTimeout=30000 \
+            src/ts/translator/translatorLlmCache.test.ts src/ts/process/generationState.test.ts \
+            src/ts/process/lorebook.test.ts src/ts/process/contextBoundary.test.ts \
+            src/lib/ChatScreens/chatTranslation.svelte.test.ts src/ts/chatClone.test.ts \
+            src/ts/parser/tests/thoughts.test.ts
           pnpm exec vitest run --config vitest.config.server.ts server/node/request-logs.test.ts
           pnpm exec vite build
           mkdir ../package

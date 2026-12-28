@@ -1,8 +1,8 @@
 diff --git a/server/node/server.cjs b/server/node/server.cjs
-index ff1c534..affb9c2 100644
+index 0ffdd599..e5410995 100644
 --- a/server/node/server.cjs
 +++ b/server/node/server.cjs
-@@ -9060,8 +9060,25 @@ app.post('/api/self-update', async (req, res) => {
+@@ -10795,8 +10795,25 @@ app.post('/api/self-update', async (req, res) => {
          }
  
          // 2. Download
@@ -30,7 +30,7 @@ index ff1c534..affb9c2 100644
          const archivePath = path.join(tmpDir, assetInfo.filename);
  
          send('downloading', 0, 'Starting download...');
-@@ -9135,6 +9152,10 @@ app.post('/api/self-update', async (req, res) => {
+@@ -10871,6 +10888,10 @@ app.post('/api/self-update', async (req, res) => {
              catch { throw new Error('Downloaded Windows package is missing bin/'); }
          }
  
