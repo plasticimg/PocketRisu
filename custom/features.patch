@@ -595,10 +595,10 @@ index 0dc67eea..e91c141d 100644
                      <div class="flex-1 flex flex-col gap-4 overflow-hidden">
 diff --git a/src/lib/Others/ToggleComparison.svelte b/src/lib/Others/ToggleComparison.svelte
 new file mode 100644
-index 00000000..210e1026
+index 00000000..29247696
 --- /dev/null
 +++ b/src/lib/Others/ToggleComparison.svelte
-@@ -0,0 +1,175 @@
+@@ -0,0 +1,183 @@
 +<script lang="ts">
 +    import { DBState, selectedCharID } from 'src/ts/stores.svelte'
 +    import { getModuleToggles } from 'src/ts/process/modules'
@@ -613,6 +613,7 @@ index 00000000..210e1026
 +    let picked = $state('')
 +    const active = $derived(choices.find(c => c.key === picked) ?? choices[0])
 +    const others = $derived(choices.filter(c => c !== active && c.referenced))
++    let othersOpen = $state(window.innerWidth > 600)
 +    let overrides = $state.raw(new Map<string, string>())
 +    let filter = $state(-1)
 +    let differences = $state(false)
@@ -695,8 +696,15 @@ index 00000000..210e1026
 +                {#if filter === -1 && sections}
 +                    <label><input type="checkbox" bind:checked={differences} /> 차이만</label>
 +                {/if}
++                {#if others.length}
++                    <button type="button" aria-expanded={othersOpen} onclick={() => othersOpen = !othersOpen}>
++                        <span aria-hidden="true">{othersOpen ? '▾' : '▸'}</span>
++                        다른 토글 {others.length}개
++                        {#if overrides.size} · 임시 변경 {overrides.size}개{/if}
++                    </button>
++                {/if}
 +            </div>
-+            {#if others.length}
++            {#if othersOpen && others.length}
 +                <div class="flex flex-wrap items-center gap-2">
 +                    {#each others as item}
 +                        <label>{item.label}
@@ -1096,7 +1104,7 @@ index 05c2ce48..13fcbac8 100644
  	}
  	return output;
 diff --git a/src/ts/parser/tests/rapidcbs.test.ts b/src/ts/parser/tests/rapidcbs.test.ts
-index 9bf08713..00eb64c1 100644
+index 9bf08713..9751fd2b 100644
 --- a/src/ts/parser/tests/rapidcbs.test.ts
 +++ b/src/ts/parser/tests/rapidcbs.test.ts
 @@ -7,10 +7,18 @@ import { cacheFullAssetManifest } from '../../storage/assetManifestCache'
@@ -1126,7 +1134,7 @@ index 9bf08713..00eb64c1 100644
        selIdState: { selId: 0 },
        selectedCharID: writable(0),
        CurrentTriggerIdStore: writable(null),
-@@ -131,6 +140,105 @@ test('keeps using the legacy parser when the engine fails to load', async () =>
+@@ -131,6 +140,144 @@ test('keeps using the legacy parser when the engine fails to load', async () =>
  describe('with the engine loaded', () => {
    beforeEach(loadRapidCBS)
  
@@ -1196,11 +1204,49 @@ index 9bf08713..00eb64c1 100644
 +      selects[0].value = 'on'
 +      selects[0].dispatchEvent(new Event('change', { bubbles: true }))
 +      await tick()
-+      expect(target.querySelectorAll('button')).toHaveLength(3)
++      expect(target.querySelectorAll('button[aria-pressed]')).toHaveLength(3)
 +      expect(DBState.db.globalChatVariables).toEqual({ toggle_on: '1' })
 +    } finally {
 +      await unmount(component)
 +      target.remove()
++    }
++  })
++
++  test.each([390, 1024])('folds only the extra toggles and retains temporary selections at width %i', async width => {
++    const originalWidth = window.innerWidth
++    Object.assign(window, { innerWidth: width })
++    DBState.db = { ...createDb(), customPromptTemplateToggle: 's=Style=select=A,B,C\non=Extra' } as unknown as Database
++    const source = '{{#when::s::tis::2}}Last{{#when::toggle::on}}Extra{{/when}}{{/when}}'
++    const target = document.createElement('div')
++    const view = mount(ToggleComparison, { target, props: { source } })
++    try {
++      await tick()
++      const button = target.querySelector<HTMLButtonElement>('button[aria-expanded]')
++      const selects = () => target.querySelectorAll('select')
++      expect(button.getAttribute('aria-expanded')).toBe(String(width > 600))
++      expect(selects()).toHaveLength(width > 600 ? 2 : 1)
++      if (width <= 600) button.click()
++      await tick()
++      const extra = selects()[1]
++      extra.value = '0'
++      extra.dispatchEvent(new Event('change', { bubbles: true }))
++      await tick()
++      button.click()
++      await tick()
++      expect(button.getAttribute('aria-expanded')).toBe('false')
++      expect(button.textContent).toContain('임시 변경 1개')
++      expect(selects()).toHaveLength(1)
++      expect(target.querySelectorAll('button[aria-pressed]')).toHaveLength(4)
++      expect(target.querySelector('input[type=checkbox]')).not.toBeNull()
++      await vi.waitFor(() => expect(target.querySelector('[aria-live]').textContent).toContain('Last'))
++      expect(target.querySelector('[aria-live]').textContent).not.toContain('Extra')
++      button.click()
++      await tick()
++      expect(selects()[1].value).toBe('0')
++      expect(DBState.db.globalChatVariables).toEqual({ toggle_on: '1' })
++    } finally {
++      Object.assign(window, { innerWidth: originalWidth })
++      await unmount(view)
 +    }
 +  })
 +
@@ -1217,6 +1263,7 @@ index 9bf08713..00eb64c1 100644
 +        await tick()
 +        compare().click()
 +        await vi.waitFor(() => expect(target.querySelector('.block-row')?.textContent).toContain('Extra'))
++        expect(target.querySelector('button[aria-expanded]')).toBeNull()
 +        compare().click()
 +        await tick()
 +        expect(!!target.querySelector('pre')).toBe(previewing)
