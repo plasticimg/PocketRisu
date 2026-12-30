@@ -529,6 +529,251 @@ index d80aeb06..6251d212 100644
 +        vi.useRealTimers()
 +    }
 +})
+diff --git a/src/lib/Others/PopupEditor.svelte b/src/lib/Others/PopupEditor.svelte
+index 0dc67eea..e91c141d 100644
+--- a/src/lib/Others/PopupEditor.svelte
++++ b/src/lib/Others/PopupEditor.svelte
+@@ -13,6 +13,8 @@
+     let tokens = $state(0);
+     let MonacoComponent: (typeof MonacoEditorType)|null = $state(null)
+     let showToggles = $state(false)
++    let comparing = $state(false)
++    let comparison = $derived(comparing ? import('./ToggleComparison.svelte') : null)
+ 
+     let chatParserValue = $derived.by(() => {
+         if(!previewing){
+@@ -60,7 +62,7 @@
+             <h2 class="text-xl font-bold">Popup Editor</h2>
+             <div class="ml-auto flex flex-wrap items-center gap-2">
+                 {#if ['markdown', 'cbs'].includes(languageMode)}
+-                    {#if !previewing}
++                    {#if !previewing && !comparing}
+                         <select
+                             bind:value={languageMode}
+                             class="bg-bgcolor border-none rounded px-2 py-1 text-sm"
+@@ -69,12 +71,18 @@
+                             <option value="cbs" disabled>CBS</option>
+                         </select>
+                     {/if}
+-                    <button
+-                        class="whitespace-nowrap bg-primary text-white px-3 py-1 rounded hover:bg-primary/90 transition"
+-                        onclick={() => (previewing = !previewing)}
+-                    >
+-                        {previewing ? language.edit : language.preview}
++                    <button type="button" class="whitespace-nowrap border border-darkborderc rounded px-3 py-1"
++                        aria-pressed={comparing} onclick={() => comparing = !comparing}>
++                        {comparing ? (previewing ? '미리보기로' : '편집으로') : '토글 비교'}
+                     </button>
++                    {#if !comparing}
++                        <button
++                            class="whitespace-nowrap bg-primary text-white px-3 py-1 rounded hover:bg-primary/90 transition"
++                            onclick={() => (previewing = !previewing)}
++                        >
++                            {previewing ? language.edit : language.preview}
++                        </button>
++                    {/if}
+                 {:else}
+                     <span class="bg-bgcolor border-none rounded px-2 py-1 text-sm">{languageMode}</span>
+                 {/if}
+@@ -86,7 +94,16 @@
+                 </button>
+             </div>
+         </div>
+-        <div class="flex-1 rounded-md overflow-hidden border border-darkborderc">
++        {#if comparing}
++            {#await comparison}
++                <p>비교 화면을 여는 중…</p>
++            {:then module}
++                <module.default source={popUpEditorStore.value} />
++            {:catch}
++                <p role="alert">비교 화면을 불러오지 못했습니다. 새로고침 후 다시 시도하세요.</p>
++            {/await}
++        {/if}
++        <div hidden={comparing} class="flex-1 rounded-md overflow-hidden border border-darkborderc">
+             {#if previewing}
+                 <div class="h-full w-full flex">
+                     <div class="flex-1 flex flex-col gap-4 overflow-hidden">
+diff --git a/src/lib/Others/ToggleComparison.svelte b/src/lib/Others/ToggleComparison.svelte
+new file mode 100644
+index 00000000..210e1026
+--- /dev/null
++++ b/src/lib/Others/ToggleComparison.svelte
+@@ -0,0 +1,175 @@
++<script lang="ts">
++    import { DBState, selectedCharID } from 'src/ts/stores.svelte'
++    import { getModuleToggles } from 'src/ts/process/modules'
++    import type { character } from 'src/ts/storage/database.svelte'
++    import { comparisonChoices, mergeOutputs, renderOption, type Choice } from 'src/ts/parser/toggleComparison'
++
++    let { source }: { source: string } = $props()
++    const char = $derived(DBState.db.characters[$selectedCharID] as character)
++    const choices = $derived(comparisonChoices([
++        DBState.db.customPromptTemplateToggle, getModuleToggles(), char?.customModuleToggle
++    ].join('\n'), source))
++    let picked = $state('')
++    const active = $derived(choices.find(c => c.key === picked) ?? choices[0])
++    const others = $derived(choices.filter(c => c !== active && c.referenced))
++    let overrides = $state.raw(new Map<string, string>())
++    let filter = $state(-1)
++    let differences = $state(false)
++    let results = $state.raw<string[]>([])
++    let failed = $state(false)
++    let scroller = $state<HTMLDivElement>()
++
++    function current(item: Choice) {
++        return DBState.db.globalChatVariables['toggle_' + item.key]
++    }
++    function change(key: string, value: string) {
++        const next = new Map(overrides)
++        if (value === '') next.delete(key)
++        else next.set(key, value)
++        overrides = next
++    }
++    function show(index: number) {
++        filter = index
++        scroller?.scrollTo?.(0, 0)
++    }
++    const colors = ['#508ef0', '#b476eb', '#16ab89', '#ec9546', '#e76d97', '#55a9c5']
++    const color = (index: number) => colors[index % colors.length]
++
++    $effect(() => {
++        const item = active
++        const input = source
++        const values = overrides
++        if (!item) return
++        let cancelled = false
++        results = []
++        failed = false
++        // Yield between batches so changing the selection or closing cancels long comparisons.
++        async function run() {
++            const outputs: string[] = []
++            let start = performance.now()
++            for (let i = 0; i < item.options.length; i++) {
++                if (cancelled) return
++                outputs.push(renderOption(input, item.key, i, values))
++                if (performance.now() - start > 16) {
++                    await new Promise(resolve => setTimeout(resolve, 0))
++                    start = performance.now()
++                }
++            }
++            if (!cancelled) results = outputs
++        }
++        run().catch(() => { if (!cancelled) failed = true })
++        return () => { cancelled = true }
++    })
++
++    const sections = $derived.by(() => {
++        try { return mergeOutputs(results) }
++        catch { return null }
++    })
++    const identical = $derived(sections?.every(row => row.indices.length === results.length))
++</script>
++
++<section class="compare bg-bgcolor text-textcolor border border-darkborderc rounded-md" aria-label="토글 비교">
++    {#if active}
++        <div class="controls border-b border-darkborderc">
++            <div class="flex flex-wrap items-center gap-2">
++                <select aria-label="비교할 토글" class="bg-darkbg" value={active.key}
++                    onchange={e => { picked = e.currentTarget.value; overrides = new Map(); show(-1) }}>
++                    {#each choices as item}
++                        <option value={item.key}>{item.referenced ? '• ' : ''}{item.label} ({item.key})</option>
++                    {/each}
++                </select>
++                <span class="text-textcolor2">비교 전용 · 실제 설정 유지</span>
++                {#if current(active) == null}
++                    <span class="text-textcolor2">현재 미설정</span>
++                {/if}
++            </div>
++            <div class="flex flex-wrap items-center gap-2">
++                <button aria-pressed={filter === -1} onclick={() => show(-1)}>전체</button>
++                {#each active.options as name, i}
++                    <button style:--tone={color(i)} aria-pressed={filter === i}
++                        onclick={() => show(filter === i ? -1 : i)}>
++                        <b>{i+1}</b> {name || '이름 없음'}{current(active) === String(i) ? ' · 현재' : ''}
++                    </button>
++                {/each}
++                {#if filter === -1 && sections}
++                    <label><input type="checkbox" bind:checked={differences} /> 차이만</label>
++                {/if}
++            </div>
++            {#if others.length}
++                <div class="flex flex-wrap items-center gap-2">
++                    {#each others as item}
++                        <label>{item.label}
++                            <select class="bg-darkbg" value={overrides.get(item.key) ?? ''}
++                                onchange={e => change(item.key, e.currentTarget.value)}>
++                                <option value="">현재 · {item.options[Number(current(item))] ?? '미설정'}</option>
++                                {#each item.options as name, i}
++                                    <option value={String(i)}>{name || (i+1)}</option>
++                                {/each}
++                            </select>
++                        </label>
++                    {/each}
++                </div>
++            {/if}
++            {#if !active.referenced}
++                <small>원문에서 이 토글을 직접 찾지 못했어요. 목록의 • 표시는 원문에 있는 토글이에요.</small>
++            {/if}
++            {#if /\{\{\s*(random|pick|roll|time|date|randint)\b/i.test(source)}
++                <small>무작위 값이나 시각도 옵션마다 달라질 수 있어요.</small>
++            {/if}
++        </div>
++        <div bind:this={scroller} class="min-h-0 overflow-y-auto" aria-live="polite">
++            {#if failed}
++                <p role="alert">CBS 처리 중 오류가 발생했어요. 원문을 확인해 주세요.</p>
++            {:else if !results.length}
++                <p>옵션을 비교하는 중…</p>
++            {:else if filter >= 0}
++                <p>{results[filter] || '출력 없음'}</p>
++            {:else if !sections}
++                <p>차이가 커서 합치지 못했어요. 위에서 옵션을 선택하면 각각의 결과를 볼 수 있어요.</p>
++            {:else}
++                {#if identical}
++                    <p>{sections.length ? '현재 조건에서는 모든 옵션의 출력이 같아요.' : '모든 옵션의 출력이 비어 있어요.'}</p>
++                {/if}
++                {#each sections as row}
++                    {@const common = row.indices.length === results.length}
++                    {#if !common || !differences}
++                        <div class="block-row border-b border-darkborderc"
++                            style:--tone={common || row.indices.length > 1 ? 'transparent' : color(row.indices[0])}>
++                            <div class="badges">
++                                {#if common}
++                                    <span class="text-textcolor2">공통</span>
++                                {:else}
++                                    {#each row.indices as i}
++                                        <b style:--tone={color(i)} title={active.options[i]}>{i+1}</b>
++                                    {/each}
++                                {/if}
++                            </div>
++                            <div>{row.text}</div>
++                        </div>
++                    {/if}
++                {/each}
++            {/if}
++        </div>
++    {:else}
++        <p>현재 프리셋과 모듈, 캐릭터에 비교할 선택형 또는 켜기·끄기 토글이 없어요.</p>
++    {/if}
++</section>
++
++<style>
++    .compare { display:flex; flex-direction:column; min-height:0; flex:1; overflow:hidden; overflow-wrap:anywhere; }
++    .controls { display:grid; grid-template-columns:minmax(0,1fr); gap:.65rem; padding:.85rem; max-height:48%; overflow:auto; font-size:.875rem; flex-shrink:0; }
++    select, button { max-width:100%; border:1px solid color-mix(in srgb,currentColor 23%,transparent); border-radius:6px; padding:.35rem .6rem; }
++    button { cursor:pointer; }
++    button[aria-pressed=true] { border-color:currentColor; background:color-mix(in srgb,var(--tone,currentColor) 13%,transparent); }
++    label { display:flex; align-items:center; gap:.4rem; max-width:100%; flex-wrap:wrap; }
++    .block-row { display:grid; grid-template-columns:5.2rem minmax(0,1fr); gap:.7rem; padding:.8rem; border-left:3px solid var(--tone); background:color-mix(in srgb,var(--tone) 6%,transparent); }
++    .badges { display:flex; flex-wrap:wrap; gap:.3rem; align-content:flex-start; font-size:.8rem; }
++    b { display:inline-block; text-align:center; min-width:1.45rem; padding:0 .25rem; border-radius:5px; border:1px solid var(--tone); background:color-mix(in srgb,var(--tone) 20%,transparent); }
++    .block-row > div:last-child, p { white-space:pre-wrap; line-height:1.6; }
++    p { padding:1rem; }
++    @media (max-width:600px) {
++        .block-row { grid-template-columns:minmax(0,1fr); gap:.4rem; }
++        .controls { padding:.6rem; }
++        select,button { font-size:1rem; min-height:2.5rem; }
++    }
++</style>
 diff --git a/src/lib/Setting/Pages/UsageStats.svelte b/src/lib/Setting/Pages/UsageStats.svelte
 index 9d3909a7..5842b458 100644
 --- a/src/lib/Setting/Pages/UsageStats.svelte
@@ -663,6 +908,45 @@ index 067797d1..433cef9c 100644
              <span>{language.role}</span>
              <SelectInput value={promptItem.role2 ?? 'system'} onchange={(event) => {
                  if(hasPromptBlockRole(promptItem)){
+diff --git a/src/ts/cbs.ts b/src/ts/cbs.ts
+index 563a358e..971ab519 100644
+--- a/src/ts/cbs.ts
++++ b/src/ts/cbs.ts
+@@ -61,6 +61,7 @@ export type matcherArg = {
+     displaying?: boolean
+     role?: string
+     runVar?: boolean
++    previewGlobal?: (key: string) => string
+     funcName?: string
+     text?: string,
+     recursiveCount?: number
+@@ -101,7 +102,7 @@ export type CBSRegisterArg = {
+     getChatVar: (key: string) => string,
+     setChatVar: (key: string, value: string) => void,
+     getGlobalChatVar: (key: string) => string,
+-    calcString: (str: string) => number,
++    calcString: (str: string, readGlobal?: (key: string) => string) => number,
+     dateTimeFormat: (format: string, timestamp?: number) => string,
+     getModules: () => RisuModule[],
+     getModuleLorebooks: () => loreBook[],
+@@ -788,7 +789,7 @@ export function registerCBS(arg:CBSRegisterArg) {
+     registerFunction({
+         name: 'calc',
+         callback: (str, matcherArg, args, vars) => {
+-            return calcString(args[0]).toString()
++            return calcString(args[0], matcherArg.previewGlobal).toString()
+         },
+         alias: [],
+         description: 'Evaluates a mathematical expression and returns the result as a string. Supports basic arithmetic operations (+, -, *, /, parentheses).\n\nUsage:: {{calc::2+2*3}}',
+@@ -848,7 +849,7 @@ export function registerCBS(arg:CBSRegisterArg) {
+     registerFunction({
+         name: 'getglobalvar',
+         callback: (str, matcherArg, args, vars) => {
+-            return getGlobalChatVar(args[0])
++            return (matcherArg.previewGlobal ?? getGlobalChatVar)(args[0])
+         },
+         alias: [],
+         description: 'Gets the value of a global chat variable by name. Global variables are shared across all chats and characters. Returns empty string if variable doesn\'t exist.\n\nUsage:: {{getglobalvar::variableName}}',
 diff --git a/src/ts/chatClone.ts b/src/ts/chatClone.ts
 index b01aa077..a37b9290 100644
 --- a/src/ts/chatClone.ts
@@ -708,7 +992,7 @@ index 94621059..74df7193 100644
 +    CustomHTMLCSSStore.set(safeMode ? '' : db.customHTMLCSS ?? '')
 +}
 diff --git a/src/ts/parser/parser.svelte.ts b/src/ts/parser/parser.svelte.ts
-index 790ad6fb..53e45208 100644
+index 790ad6fb..b8661745 100644
 --- a/src/ts/parser/parser.svelte.ts
 +++ b/src/ts/parser/parser.svelte.ts
 @@ -1064,7 +1064,7 @@ export interface simpleCharacterArgument{
@@ -720,6 +1004,316 @@ index 790ad6fb..53e45208 100644
      })
      return result.replace(/<tool_call>(.+?)<\/tool_call>/gms, (full, txt:string) => {
          return `<div class="x-risu-tool-call">🛠️ ${language.toolCalled.replace('{{tool}}',txt.split('\uf100')?.[1] ?? 'unknown')}</div>\n\n`
+@@ -1487,7 +1487,7 @@ function matcher (p1:string,matcherArg:matcherArg,vars:{[key:string]:string}|nul
+     try {
+         if(p1.startsWith('? ')){
+             const substring = p1.substring(2)
+-            return calcString(substring).toString()
++            return calcString(substring, matcherArg.previewGlobal).toString()
+         }
+         const colonIndex = p1.indexOf(':')
+         let splited: string[]
+@@ -1614,6 +1614,7 @@ function blockStartMatcher(p1:string,matcherArg:matcherArg):{type:blockMatch,typ
+             return {type: (state === 'true' || state === '1') ? 'newif' : 'newif-falsy'}
+         }
+         else if(p1.startsWith('#when::')){
++            const readGlobal = matcherArg.previewGlobal ?? getGlobalChatVar
+             const statement = p1.split('::').slice(1)
+             if(statement.length === 1){
+                 const state = statement[0]
+@@ -1698,7 +1699,7 @@ function blockStartMatcher(p1:string,matcherArg:matcherArg):{type:blockMatch,typ
+                         break
+                     }
+                     case 'toggle':{
+-                        const variable = getGlobalChatVar('toggle_' + condition)
++                        const variable = readGlobal('toggle_' + condition)
+                         if(isTruthy(variable)){
+                             statement.push('1')
+                         }
+@@ -1728,7 +1729,7 @@ function blockStartMatcher(p1:string,matcherArg:matcherArg):{type:blockMatch,typ
+                         break
+                     }
+                     case 'tis':{ //tis = toggle is
+-                        const variable = getGlobalChatVar('toggle_' + statement.pop())
++                        const variable = readGlobal('toggle_' + statement.pop())
+                         if(variable === condition){
+                             statement.push('1')
+                         }
+@@ -1738,7 +1739,7 @@ function blockStartMatcher(p1:string,matcherArg:matcherArg):{type:blockMatch,typ
+                         break
+                     }
+                     case 'tisnot':{ //tisnot = toggle is not
+-                        const variable = getGlobalChatVar('toggle_' + statement.pop())
++                        const variable = readGlobal('toggle_' + statement.pop())
+                         if(variable !== condition){
+                             statement.push('1')
+                         }
+@@ -1991,6 +1992,7 @@ export function risuChatParser(da:string, arg:{
+     visualize?:boolean,
+     role?:string
+     runVar?:boolean
++    previewGlobal?: (key: string) => string
+     functions?:Map<string,{data:string,arg:string[]}>
+     callStack?:number
+     cbsConditions?:CbsConditions
+@@ -2043,6 +2045,7 @@ export function risuChatParser(da:string, arg:{
+         displaying: arg.visualize ?? false,
+         role: arg.role,
+         runVar: arg.runVar ?? false,
++        previewGlobal: arg.previewGlobal,
+         consistantChar: arg.consistantChar ?? false,
+         cbsConditions: arg.cbsConditions ?? {},
+         callStack: arg.callStack,
+diff --git a/src/ts/parser/rapidcbs.ts b/src/ts/parser/rapidcbs.ts
+index 05c2ce48..13fcbac8 100644
+--- a/src/ts/parser/rapidcbs.ts
++++ b/src/ts/parser/rapidcbs.ts
+@@ -41,7 +41,7 @@ interface RenderArgs
+ 	extends RCBSArgs,
+ 		Pick<
+ 			ParserArg,
+-			"chatID" | "chara" | "consistantChar" | "cbsConditions" | "role"
++			"chatID" | "chara" | "consistantChar" | "cbsConditions" | "role" | "previewGlobal"
+ 		> {
+ 	db: Database;
+ 	modelInfo?: ReturnType<typeof getModelInfo>;
+@@ -217,7 +217,7 @@ const host: RCBSHost<RenderArgs> = {
+ 			)
+ 		);
+ 	},
+-	getGlobalVar: (key) => getGlobalChatVar(key),
++	getGlobalVar: (key, args) => (args.previewGlobal ?? getGlobalChatVar)(key),
+ 	getCurrIndex: ({ chatID }) => (chatID >= 0 ? chatID : undefined),
+ 	getLastMsg: (role, end, { db }) => {
+ 		const messages = selectedChat(db)?.message;
+@@ -278,7 +278,7 @@ export function tryRapidCBS(
+ 		console.error("RapidCBS failed, using the legacy CBS parser", error);
+ 		return null;
+ 	}
+-	if (pendingVars.size && selectedChat(DBState.db)) {
++	if (!arg.previewGlobal && pendingVars.size && selectedChat(DBState.db)) {
+ 		for (const [key, value] of pendingVars) setChatVar(key, value);
+ 	}
+ 	return output;
+diff --git a/src/ts/parser/tests/rapidcbs.test.ts b/src/ts/parser/tests/rapidcbs.test.ts
+index 9bf08713..00eb64c1 100644
+--- a/src/ts/parser/tests/rapidcbs.test.ts
++++ b/src/ts/parser/tests/rapidcbs.test.ts
+@@ -7,10 +7,18 @@ import { cacheFullAssetManifest } from '../../storage/assetManifestCache'
+ import { DBState } from '../../stores.svelte'
+ import { risuChatParser } from '../parser.svelte'
+ import { loadRapidCBS } from '../rapidcbs'
++import { comparisonChoices, mergeOutputs, renderOption } from '../toggleComparison'
++import { mount, tick, unmount } from 'svelte'
++import ToggleComparison from '../../../lib/Others/ToggleComparison.svelte'
++import PopupEditor from '../../../lib/Others/PopupEditor.svelte'
+ 
+ //#region module mocks
+ 
+ const state = vi.hoisted(() => ({ db: {} as Database }))
++const popup = vi.hoisted(() => ({ open: true, language: 'markdown', value: '' }))
++vi.mock('../../../lib/Others/MonacoEditor.svelte', () => ({ default: () => {} }))
++vi.mock('../../../lib/SideBars/Toggles.svelte', () => ({ default: () => {} }))
++vi.mock('../../tokenizer', () => ({ tokenize: async () => 1 }))
+ 
+ vi.mock('@panpka/rapidcbs', { spy: true })
+ vi.mock('@panpka/rapidcbs/rcbs.wasm?url', () => ({
+@@ -38,6 +46,7 @@ vi.mock(
+   () =>
+     ({
+       DBState: state,
++      popUpEditorStore: popup,
+       selIdState: { selId: 0 },
+       selectedCharID: writable(0),
+       CurrentTriggerIdStore: writable(null),
+@@ -131,6 +140,105 @@ test('keeps using the legacy parser when the engine fails to load', async () =>
+ describe('with the engine loaded', () => {
+   beforeEach(loadRapidCBS)
+ 
++  test.each([false, true])('compares nested toggle branches without changing the chat (legacy=%s)', useLegacyCBS => {
++    DBState.db = { ...createDb(), useLegacyCBS } as unknown as Database
++    const source = '{{#when::style::tis::2}}long{{#when::toggle::on}}+detail{{/when}}{{:else}}short{{/when}}'
++    expect(renderOption(source, 'style', 2, new Map())).toBe('long+detail')
++    expect(renderOption(source, 'style', 2, new Map([['on','0']]))).toBe('long')
++    expect(renderOption(source, 'style', 0, new Map())).toBe('short')
++    expect(renderOption('{{#when::style::tisnot::0}}yes{{/when}}', 'style', 1, new Map())).toBe('yes')
++    expect(renderOption('{{getglobalvar::toggle_style}}/{{? @toggle_style+1}}/{{calc::(@toggle_style+2)}}', 'style', 2, new Map())).toBe('2/3/4')
++    renderOption('{{setvar::hp::9}}', 'on', 0, new Map())
++    expect(DBState.db.characters[0].chats[0].scriptstate).toEqual({ $hp: '7' })
++    expect(DBState.db.globalChatVariables).toEqual({ toggle_on: '1' })
++    expect(risuChatParser('{{getglobalvar::toggle_on}}')).toBe('1')
++    if (!useLegacyCBS) expect(rcbsChatParser).toHaveReturnedTimes(7)
++  })
++
++  test('offers named options and switches, including inactive inner branches', () => {
++    const options = comparisonChoices('a=Other\non=Detail\ns=Style=select=Short,Medium,Long\nx=Free=text\ns=Duplicate',
++      '{{#when::s::tis::2}}{{#when::toggle::on}}ok{{/}}{{/}}')
++    expect(options.map(o => [o.key, o.referenced])).toEqual([['s', true], ['on', true], ['a', false]])
++    expect(options[0].options).toEqual(['Short', 'Medium', 'Long'])
++    expect(comparisonChoices('a=A\nab=AB', '{{? @toggle_ab}}').map(o => o.referenced)).toEqual([true, false])
++  })
++
++  test('keeps shared subsets, duplicates, empty results and per-option ordering', () => {
++    const outputs = ['base\na\na\nend', 'base\nb\na\nend', 'base\nb\nend', '']
++    const merged = mergeOutputs(outputs)
++    expect(merged).toContainEqual({ text: 'b', indices: [1, 2] })
++    outputs.forEach((output, i) => {
++      expect(merged.filter(row => row.indices.includes(i)).map(row => row.text).join('\n')).toBe(output)
++    })
++  })
++
++  test('compares in place, filters and previews a nested switch locally', async () => {
++    DBState.db = { ...createDb(), customPromptTemplateToggle: 's=문체=select=간결,보통,세밀\non=내면 묘사' } as unknown as Database
++    const source = 'Base\n{{#when::s::tis::0}}Short{{/when}}\n{{#when::s::tisnot::0}}Long{{/when}}\n{{#when::s::tis::2}}{{#when::toggle::on}}Inner{{/when}}{{/when}}'
++    const target = document.createElement('div')
++    document.body.append(target)
++    const component = mount(ToggleComparison, { target, props: { source } })
++    try {
++      await tick()
++      const text = () => target.querySelector('[aria-live]').textContent
++      await vi.waitFor(() => expect(text()).toContain('공통'))
++      expect(text()).toContain('Inner')
++      expect(target.querySelectorAll('.block-row')).toHaveLength(4)
++      const buttons = target.querySelectorAll('button')
++      buttons[1].click()
++      await tick()
++      expect(text()).toContain('Short')
++      expect(text()).not.toContain('Long')
++      buttons[0].click()
++      await tick()
++      const selects = target.querySelectorAll('select')
++      selects[1].value = '0'
++      selects[1].dispatchEvent(new Event('change', { bubbles: true }))
++      await tick()
++      expect(selects[1].value).toBe('0')
++      await vi.waitFor(() => expect(text()).toContain('Long'))
++      expect(text()).not.toContain('Inner')
++      const checkbox = target.querySelector('input')
++      checkbox.checked = true
++      checkbox.dispatchEvent(new Event('change', { bubbles: true }))
++      await tick()
++      expect(text()).not.toContain('Base')
++      selects[0].value = 'on'
++      selects[0].dispatchEvent(new Event('change', { bubbles: true }))
++      await tick()
++      expect(target.querySelectorAll('button')).toHaveLength(3)
++      expect(DBState.db.globalChatVariables).toEqual({ toggle_on: '1' })
++    } finally {
++      await unmount(component)
++      target.remove()
++    }
++  })
++
++  test('opens the comparison from edit and preview and returns to the same mode', async () => {
++    DBState.db = { ...createDb(), customPromptTemplateToggle: 'on=Detail' } as unknown as Database
++    const original = popup.value = '{{#when::toggle::on}}Extra{{/when}}'
++    const target = document.createElement('div')
++    document.body.append(target)
++    const view = mount(PopupEditor, { target })
++    const compare = () => target.querySelector<HTMLButtonElement>('button[aria-pressed]')
++    try {
++      for (const previewing of [false, true]) {
++        if (previewing) target.querySelectorAll('button')[1].click()
++        await tick()
++        compare().click()
++        await vi.waitFor(() => expect(target.querySelector('.block-row')?.textContent).toContain('Extra'))
++        compare().click()
++        await tick()
++        expect(!!target.querySelector('pre')).toBe(previewing)
++        expect(target.querySelector('.compare')).toBeNull()
++        expect(popup.value).toBe(original)
++      }
++    } finally {
++      await unmount(view)
++      target.remove()
++    }
++  })
++
+   test('defaults to upstream lazy #when and switches immediately to legacy evaluation', () => {
+     DBState.db = createDb() as unknown as Database
+     const text = '{{#when::1}}{{setvar::v::yes}}{{:else}}{{setvar::v::no}}{{/when}}{{getvar::v}}'
+diff --git a/src/ts/parser/toggleComparison.ts b/src/ts/parser/toggleComparison.ts
+new file mode 100644
+index 00000000..440f4b54
+--- /dev/null
++++ b/src/ts/parser/toggleComparison.ts
+@@ -0,0 +1,76 @@
++import { diffArrays } from 'diff'
++import { parseToggleSyntax } from '../util'
++import { getGlobalChatVar } from './chatVar.svelte'
++import { risuChatParser } from './parser.svelte'
++
++export type Choice = { key: string, label: string, options: string[], referenced: boolean }
++export type Section = { text: string, indices: number[] }
++
++// Only rank the picker here. Let the selected CBS engine evaluate the actual conditions,
++// including indirect references and branches that are currently inactive.
++export function comparisonChoices(template: string, source: string): Choice[] {
++    const choices = new Map<string, Choice>()
++    for (const item of parseToggleSyntax(template.replaceAll('\r', ''))) {
++        if (!item.key || choices.has(item.key)) continue
++        if (item.type !== 'select' && item.type !== undefined) continue
++        const options = item.type === 'select' ? item.options : ['꺼짐', '켜짐']
++        if (options.length < 2) continue
++        const key = item.key
++        const referenced = source.includes('::' + key + '::tis') ||
++            ['::toggle::' + key, 'toggle_' + key].some(prefix => {
++                let at = source.indexOf(prefix)
++                while (at >= 0) {
++                    if (!/[\p{L}\p{N}_]/u.test(source.charAt(at + prefix.length))) return true
++                    at = source.indexOf(prefix, at + 1)
++                }
++                return false
++            })
++        choices.set(key, { key, label: item.value, options, referenced })
++    }
++    return [...choices.values()].sort((a, b) => Number(b.referenced) - Number(a.referenced) ||
++        Number(b.options.length > 2) - Number(a.options.length > 2))
++}
++
++export function renderOption(source: string, key: string, index: number, overrides: ReadonlyMap<string, string>) {
++    return risuChatParser(source, {
++        runVar: false,
++        previewGlobal(name) {
++            if (name === 'toggle_' + key) return String(index)
++            if (name.startsWith('toggle_')) return overrides.get(name.slice(7)) ?? getGlobalChatVar(name)
++            return getGlobalChatVar(name)
++        }
++    })
++}
++
++// Merge by occurrence, not by text alone. Filtering the result by any option
++// must reproduce its nonblank lines in order, including repeated instructions.
++export function mergeOutputs(outputs: string[]): Section[] {
++    let rows: Section[] = []
++    for (const [index, output] of outputs.entries()) {
++        const lines = output.split(/\r?\n/).filter(line => line.trim())
++        if (!rows.length) {
++            rows = lines.map(text => ({ text, indices: [index] }))
++            continue
++        }
++        if (!lines.length) continue
++        const changes = diffArrays(rows.map(row => row.text), lines, { maxEditLength: 800 })
++        if (!changes) throw new Error('diff limit')
++        let cursor = 0
++        const next: Section[] = []
++        for (const change of changes) {
++            for (const text of change.value) {
++                const row = change.added ? { text, indices: [] as number[] } : rows[cursor++]
++                if (!change.removed) row.indices.push(index)
++                next.push(row)
++            }
++        }
++        rows = next
++    }
++    const sections: Section[] = []
++    for (const row of rows) {
++        const last = sections.at(-1)
++        if (last && last.indices.join() === row.indices.join()) last.text += '\n' + row.text
++        else sections.push(row)
++    }
++    return sections
++}
 diff --git a/src/ts/plugins/apiV3/v3Integration.test.ts b/src/ts/plugins/apiV3/v3Integration.test.ts
 index 94d9bfa9..a5f15bb7 100644
 --- a/src/ts/plugins/apiV3/v3Integration.test.ts
@@ -928,6 +1522,53 @@ index 15e783f8..710cbc7b 100644
      // Continue writes into the previous reply: stamp it with THIS
      // generation's id and starting text up front so recovery can apply the
      // suffix exactly once instead of dropping the prefix or duplicating it.
+diff --git a/src/ts/process/infunctions.ts b/src/ts/process/infunctions.ts
+index cd8272f2..4d666c49 100644
+--- a/src/ts/process/infunctions.ts
++++ b/src/ts/process/infunctions.ts
+@@ -112,7 +112,7 @@ function calculateRPN(expression:string) {
+     return stack.pop()
+ }
+ 
+-function executeRPNCalculation(text:string) {
++function executeRPNCalculation(text:string, readGlobal: typeof getGlobalChatVar) {
+     text = text.replace(/\$([a-zA-Z0-9_]+)/g, (_, p1) => {
+         const v = getChatVar(p1)
+         const parsed = parseFloat(v)
+@@ -121,7 +121,7 @@ function executeRPNCalculation(text:string) {
+         }
+         return parsed.toString()
+     }).replace(/\@([a-zA-Z0-9_]+)/g, (_, p1) => {
+-        const v = getGlobalChatVar(p1)
++        const v = readGlobal(p1)
+         const parsed = parseFloat(v)
+         if(isNaN(parsed)){
+             return "0"
+@@ -140,7 +140,7 @@ function executeRPNCalculation(text:string) {
+     return evaluated
+ }
+ 
+-export function calcString(text:string) {
++export function calcString(text:string, readGlobal = getGlobalChatVar) {
+     let depthText:string[] = ['']
+ 
+     for(let i = 0; i < text.length; i++) {
+@@ -148,7 +148,7 @@ export function calcString(text:string) {
+             depthText.push('')
+         }
+         else if(text[i] === ')' && depthText.length > 1) {
+-            let result = executeRPNCalculation(depthText.pop())
++            let result = executeRPNCalculation(depthText.pop(), readGlobal)
+             depthText[depthText.length - 1] += result
+         }
+         else {
+@@ -156,5 +156,5 @@ export function calcString(text:string) {
+         }
+     }
+ 
+-    return executeRPNCalculation(depthText.join(''))
++    return executeRPNCalculation(depthText.join(''), readGlobal)
+ }
 diff --git a/src/ts/requestLog.ts b/src/ts/requestLog.ts
 index 2d209541..6089b5b7 100644
 --- a/src/ts/requestLog.ts

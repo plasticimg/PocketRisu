@@ -57,7 +57,7 @@ def check_version(v):
 
 def download(v,tmp):
     check_version(v)
-    tag='custom-v'+v+{'1.19.0':'-paired4','1.20.1':'-paired3'}.get(v,'-paired1')
+    tag='custom-v'+v+{'1.19.0':'-paired4','1.20.1':'-paired4'}.get(v,'-paired1')
     try:
         with urlopen('https://api.github.com/repos/'+repo+'/releases/tags/'+tag,timeout=20) as r:
             release=json.load(r)
