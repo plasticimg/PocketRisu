@@ -5,7 +5,7 @@ import paired as p
 archive=Path(sys.argv[1]).resolve()
 v=sys.argv[2]
 original=Path('original').resolve()
-tag='custom-v'+v+{'1.19.0':'-paired4','1.20.1':'-paired5'}.get(v,'-paired1')
+tag='custom-v'+v+{'1.19.0':'-paired4','1.20.1':'-paired6'}.get(v,'-paired1')
 url='https://github.com/'+p.repo+'/releases/download/'+tag+'/paired.zip'
 asset=dict(name='paired.zip',browser_download_url=url,size=archive.stat().st_size,digest='sha256:'+p.checksum(archive))
 release=dict(tag_name=tag,draft=False,prerelease=False,assets=[asset])

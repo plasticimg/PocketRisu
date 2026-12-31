@@ -529,6 +529,51 @@ index d80aeb06..6251d212 100644
 +        vi.useRealTimers()
 +    }
 +})
+diff --git a/src/lib/Others/AlertComp.svelte b/src/lib/Others/AlertComp.svelte
+index 1c777f75..5a28f13c 100644
+--- a/src/lib/Others/AlertComp.svelte
++++ b/src/lib/Others/AlertComp.svelte
+@@ -284,24 +284,26 @@
+                 {#if aiLawApplies()}
+                 <div class="mb-2">
+                     {language.generatedByAIDisclaimer}
+                 </div>
+                 {/if}
+-                <div class="flex flex-wrap gap-2">
+-                    <Button selected={generationInfoMenuIndex === 0} size="sm" onclick={() => {generationInfoMenuIndex = 0}}>
+-                        {language.tokens}
+-                    </Button>
+-                    <Button selected={generationInfoMenuIndex === 1} size="sm" onclick={() => {generationInfoMenuIndex = 1}}>
+-                        {language.metaData}
+-                    </Button>
+-                    <Button selected={generationInfoMenuIndex === 2} size="sm" onclick={() => {generationInfoMenuIndex = 2}}>
+-                        {language.log}
+-                    </Button>
+-                    <Button selected={generationInfoMenuIndex === 3} size="sm" onclick={() => {generationInfoMenuIndex = 3}}>
+-                        {language.prompt}
+-                    </Button>
+-                    <button class="ml-auto" onclick={() => {
++                <div class="sticky -top-4 z-10 -my-2 flex shrink-0 items-start gap-2 bg-darkbg py-2">
++                    <div class="flex min-w-0 flex-wrap gap-2">
++                        <Button selected={generationInfoMenuIndex === 0} size="sm" onclick={() => {generationInfoMenuIndex = 0}}>
++                            {language.tokens}
++                        </Button>
++                        <Button selected={generationInfoMenuIndex === 1} size="sm" onclick={() => {generationInfoMenuIndex = 1}}>
++                            {language.metaData}
++                        </Button>
++                        <Button selected={generationInfoMenuIndex === 2} size="sm" onclick={() => {generationInfoMenuIndex = 2}}>
++                            {language.log}
++                        </Button>
++                        <Button selected={generationInfoMenuIndex === 3} size="sm" onclick={() => {generationInfoMenuIndex = 3}}>
++                            {language.prompt}
++                        </Button>
++                    </div>
++                    <button class="ml-auto size-8 shrink-0 rounded-md hover:bg-darkbutton" aria-label={language.close} onclick={() => {
+                         alertStore.set({
+                             type: 'none',
+                             msg: ''
+                         })
+                     }}>✖</button>
 diff --git a/src/lib/Others/PopupEditor.svelte b/src/lib/Others/PopupEditor.svelte
 index 0dc67eea..e91c141d 100644
 --- a/src/lib/Others/PopupEditor.svelte
